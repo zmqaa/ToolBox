@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { useThemeStore } from '@/stores/themeStore'
 
+defineProps<{
+  collapsed: boolean
+}>()
+
 const theme = useThemeStore()
 </script>
 
 <template>
   <div class="theme-toggle" @click="theme.toggle" :title="`当前：${theme.resolved === 'dark' ? '深色模式' : '浅色模式'} — 点击切换`">
     <span class="theme-indicator" :class="theme.resolved"></span>
-    <span class="theme-label">{{ theme.resolved === 'dark' ? '深色' : '浅色' }}</span>
+    <span v-show="!collapsed" class="theme-label">{{ theme.resolved === 'dark' ? '深色' : '浅色' }}</span>
   </div>
 </template>
 
@@ -16,7 +20,7 @@ const theme = useThemeStore()
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 24px;
+  padding: 14px 20px;
   border-top: 1px solid var(--border-color);
   cursor: pointer;
   user-select: none;
@@ -52,5 +56,6 @@ const theme = useThemeStore()
   font-size: 15px;
   color: var(--text-sidebar);
   font-weight: 500;
+  white-space: nowrap;
 }
 </style>

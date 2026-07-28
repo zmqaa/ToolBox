@@ -1,14 +1,13 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 const TITLES: Record<string, string> = {
-  '/': 'DevToolbox',
+  '/': 'Tool',
   '/json-viewer': 'JSON 查看器',
-  '/diff': '文本对比',
   '/sql-formatter': 'SQL 格式化',
-  '/list-formatter': '列值拼接',
   '/timestamp': '时间戳转换',
   '/password': '密码生成器',
   '/color': '颜色转换',
+  '/image-compress': '图片压缩',
 }
 
 const router = createRouter({
@@ -25,19 +24,9 @@ const router = createRouter({
       component: () => import('@/views/JsonViewer.vue'),
     },
     {
-      path: '/diff',
-      name: 'diff',
-      component: () => import('@/views/DiffTool.vue'),
-    },
-    {
       path: '/sql-formatter',
       name: 'sql-formatter',
       component: () => import('@/views/SqlFormatter.vue'),
-    },
-    {
-      path: '/list-formatter',
-      name: 'list-formatter',
-      component: () => import('@/views/ListTool.vue'),
     },
     {
       path: '/timestamp',
@@ -54,12 +43,17 @@ const router = createRouter({
       name: 'color',
       component: () => import('@/views/ColorTool.vue'),
     },
+    {
+      path: '/image-compress',
+      name: 'image-compress',
+      component: () => import('@/views/ImageTool.vue'),
+    },
   ],
 })
 
 router.afterEach((to) => {
   const title = TITLES[to.path]
-  document.title = title ? `${title} - DevToolbox` : 'DevToolbox'
+  document.title = title ? `${title} - Tool` : 'Tool'
 })
 
 export default router

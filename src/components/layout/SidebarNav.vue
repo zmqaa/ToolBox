@@ -2,17 +2,24 @@
 import { useRoute } from 'vue-router'
 import type { NavItem } from '@/types'
 
+defineProps<{
+  collapsed: boolean
+}>()
+
+const emit = defineEmits<{
+  navigate: []
+}>()
+
 const route = useRoute()
 
 const navItems: NavItem[] = [
   { path: '/', label: '首页', icon: '#', available: true },
   { path: '/json-viewer', label: 'JSON 查看器', icon: '{}', available: true },
-  { path: '/diff', label: '文本对比', icon: '<=>', available: true },
   { path: '/sql-formatter', label: 'SQL 格式化', icon: 'SQ', available: true },
-  { path: '/list-formatter', label: '列值拼接', icon: '[]', available: true },
   { path: '/timestamp', label: '时间戳转换', icon: 'ts', available: true },
   { path: '/password', label: '密码生成器', icon: '**', available: true },
   { path: '/color', label: '颜色转换', icon: '#', available: true },
+  { path: '/image-compress', label: '图片压缩', icon: 'IMG', available: true },
 ]
 
 function isActive(path: string): boolean {
@@ -28,10 +35,11 @@ function isActive(path: string): boolean {
         <router-link
           :to="item.path"
           :class="['nav-item', { active: isActive(item.path), disabled: !item.available }]"
+          @click="emit('navigate')"
         >
           <span class="nav-icon">{{ item.icon }}</span>
-          <span class="nav-label">{{ item.label }}</span>
-          <span v-if="!item.available" class="nav-badge">即将</span>
+          <span v-show="!collapsed" class="nav-label">{{ item.label }}</span>
+          <span v-if="!item.available && !collapsed" class="nav-badge">即将</span>
         </router-link>
       </li>
     </ul>
@@ -43,15 +51,17 @@ function isActive(path: string): boolean {
   flex: 1;
   padding: 16px 0;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .nav-section-title {
-  padding: 8px 24px 14px;
+  padding: 8px 20px 14px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-label);
   letter-spacing: 1px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  white-space: nowrap;
 }
 
 .nav-list {
@@ -65,14 +75,14 @@ function isActive(path: string): boolean {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 24px;
+  padding: 13px 20px;
   color: var(--text-sidebar);
   text-decoration: none;
   font-size: 15px;
   font-weight: 500;
   transition: background 0.15s, color 0.15s;
   border-left: 3px solid transparent;
-  margin: 0 0;
+  white-space: nowrap;
 }
 
 .nav-item:hover:not(.disabled) {

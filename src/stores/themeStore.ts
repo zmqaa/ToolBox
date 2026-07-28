@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { ThemeMode } from '@/types'
 
-const STORAGE_KEY = 'dev-toolbox-theme'
+const STORAGE_KEY = 'tool-theme'
 
 function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'

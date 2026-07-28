@@ -1,104 +1,83 @@
-/* ==============================
-   CSS 变量 — 暖米纸色调（浅色）/ 深黑墨绿终端风格（深色）
-   ============================== */
+/* ========================================================
+   Global theme system — inspired by animetrack
+   Verdant-green dark theme (default) + warm paper light theme
+   ======================================================== */
 
 :root,
+[data-theme='dark'] {
+  --bg-page: #07110f;
+  --bg-card: #0f1a18;
+  --bg-elevated: #15221e;
+  --bg-input: #0f1a18;
+  --bg-input-focus: #15221e;
+  --border: #17312a;
+  --border-light: #1d3a32;
+
+  --text-primary: #f5f7f4;
+  --text-secondary: #c5d6cf;
+  --text-muted: #8a9e94;
+
+  --accent: #56d39c;
+  --accent-light: rgba(86, 211, 156, 0.12);
+  --accent-hover: #7dd3a4;
+
+  --tag-bg: #14201d;
+  --tag-text: #a7cdbd;
+
+  --divider: #17312a;
+  --scrollbar-thumb: #3a5a4a;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.35);
+
+  --color-success: #56d39c;
+  --color-error: #f87171;
+  --color-warning: #f4bf62;
+
+  /* Button & interactive */
+  --text-on-accent: #07110f;
+  --font-weight-btn: 600;
+}
+
 [data-theme='light'] {
-  /* 背景 — 书页白：远看是白色，近看带一丝暖黄，不刺眼 */
-  --bg-primary: #faf8f2;
-  --bg-secondary: #f7f4e9;
-  --bg-sidebar: #f4f1e4;
-  --bg-sidebar-hover: #ede9d8;
-  --bg-sidebar-active: #a89858;
+  --bg-page: #faf8f2;
   --bg-card: #fdfcf8;
+  --bg-elevated: #fffefb;
   --bg-input: #f7f4e9;
   --bg-input-focus: #fefdfa;
+  --border: #e0dac8;
+  --border-light: #ece6d4;
 
-  /* 文字 — 浅色主题用深黑棕，确保高对比 */
   --text-primary: #1f1b0e;
   --text-secondary: #4a3f2e;
-  --text-sidebar: #4d4432;
-  --text-sidebar-active: #1f1b0e;
   --text-muted: #6b6048;
-  --text-hint: #8a8070;
-  --text-label: #5c5240;
-  --text-btn-brand: #1f1b0e;
 
-  /* 字重 token */
-  --font-weight-btn: 600;
+  --accent: #a89858;
+  --accent-light: rgba(168, 152, 88, 0.12);
+  --accent-hover: #8a7a42;
 
-  /* 边框 — 暖灰米 */
-  --border-color: #e0dac8;
-  --border-input: #cec8b4;
-  --border-input-focus: #a89858;
+  --tag-bg: #f4f1e4;
+  --tag-text: #5c5240;
+
+  --divider: #e0dac8;
+  --scrollbar-thumb: #cec8b4;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.08);
 
-  /* JSON 语法高亮 */
-  --json-key: #8b7528;
-  --json-string: #c06820;
-  --json-number: #7346c0;
-  --json-boolean: #7346c0;
-  --json-null: #7a7065;
-
-  /* 功能色 */
   --color-success: #6a8a3e;
   --color-error: #d64545;
   --color-warning: #c08020;
-  --color-brand: #a89858;
-  --color-brand-hover: #8a7a42;
-  --color-brand-light: #f9f5e8;
-}
 
-[data-theme='dark'] {
-  --bg-primary: #0c0f0d;
-  --bg-secondary: #0f1210;
-  --bg-sidebar: #090b0a;
-  --bg-sidebar-hover: #131715;
-  --bg-sidebar-active: #047857;
-  --bg-card: #111412;
-  --bg-input: #111412;
-  --bg-input-focus: #171a18;
-
-  --text-primary: #d8dcd9;
-  --text-secondary: #949a96;
-  --text-sidebar: #7d827e;
-  --text-sidebar-active: #e2e6e3;
-  --text-muted: #7d827e;
-  --text-hint: #656a67;
-  --text-label: #949a96;
-  --text-btn-brand: #ffffff;
-
-  /* 字重 token */
+  /* Button & interactive */
+  --text-on-accent: #faf8f2;
   --font-weight-btn: 600;
-
-  --border-color: #1d201e;
-  --border-input: #2a2e2b;
-  --border-input-focus: #047857;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
-
-  /* JSON 语法高亮 — 深色模式下提亮 */
-  --json-key: #34d399;
-  --json-string: #fbbf24;
-  --json-number: #a78bfa;
-  --json-boolean: #a78bfa;
-  --json-null: #6b7280;
-
-  --color-success: #34d399;
-  --color-error: #f87171;
-  --color-warning: #fbbf24;
-  --color-brand: #10b981;
-  --color-brand-hover: #059669;
-  --color-brand-light: #064e3b;
 }
 
 /* ==============================
-   全局重置
+   Global reset
    ============================== */
 
 *,
@@ -111,31 +90,26 @@
 
 html {
   font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  background: var(--bg-primary);
+  background: var(--bg-page);
   color: var(--text-primary);
   line-height: 1.7;
   min-height: 100vh;
   transition: background-color 0.2s, color 0.2s;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 #app {
   min-height: 100vh;
-  display: flex;
 }
 
-/* ==============================
-   通用工具类
-   ============================== */
-
 a {
-  color: var(--color-brand);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -154,13 +128,25 @@ textarea {
   outline: none;
 }
 
+/* 数字输入统一使用简洁文本框，不显示浏览器自带的上下调节箭头 */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 /* ==============================
-   滚动条样式
+   Scrollbar
    ============================== */
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -168,8 +154,8 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -177,46 +163,169 @@ textarea {
 }
 
 /* ==============================
-   页面通用标题样式
+   Selection
    ============================== */
 
-/* 页面标题加粗 — 覆盖各组件 scoped 样式（monospace 在 600 下偏细） */
-#app .viewer-header h2 {
-  font-weight: 700;
-}
-
-/* 页面副标题/描述文字 */
-#app .viewer-desc {
-  font-weight: 500;
-}
-
-/* 首页副标题 */
-#app .home-subtitle {
-  font-weight: 500;
+::selection {
+  background: var(--accent);
+  color: var(--bg-page);
 }
 
 /* ==============================
-   JSON 语法高亮类名
+   Shared utility classes
    ============================== */
 
-.json-key {
-  color: var(--json-key);
-  font-weight: 500;
+.glass-panel,
+.surface-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
-.json-string {
-  color: var(--json-string);
+.surface-card-muted {
+  background: var(--tag-bg);
+  border: 1px solid var(--border-light);
 }
 
-.json-number {
-  color: var(--json-number);
+.surface-pill {
+  background: var(--tag-bg);
+  border: 1px solid var(--border-light);
+  color: var(--tag-text);
 }
 
-.json-boolean {
-  color: var(--json-boolean);
+.surface-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
 }
 
-.json-null {
-  color: var(--json-null);
-  font-style: italic;
+.surface-input::placeholder {
+  color: var(--text-muted);
 }
+
+.theme-accent-text { color: var(--accent); }
+.theme-accent-text-muted { color: var(--text-muted); }
+
+/* ==============================
+   Soft divider
+   ============================== */
+
+.soft-divider {
+  height: 1px;
+  background: var(--divider);
+}
+
+/* ==============================
+   Focus ring
+   ============================== */
+
+.focus-theme:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(86, 211, 156, 0.2);
+}
+
+[data-theme='light'] .focus-theme:focus {
+  box-shadow: 0 0 0 2px rgba(168, 152, 88, 0.25);
+}
+
+/* ==============================
+   Animations
+   ============================== */
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}
+
+/* ==============================
+   Page common styles
+   ============================== */
+
+.viewer-header {
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.viewer-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.viewer-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.viewer-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ==============================
+   Responsive
+   ============================== */
+
+@media (max-width: 1023px) {
+  .viewer-header {
+    padding: 14px 18px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .viewer-header h2 {
+    font-size: 17px;
+  }
+
+  .viewer-desc {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 639px) {
+  .viewer-header {
+    padding: 12px 14px;
+  }
+
+  .viewer-header h2 {
+    font-size: 16px;
+  }
+
+  .viewer-desc {
+    font-size: 12px;
+  }
+}
+
+/* ==============================
+   JSON syntax highlighting
+   ============================== */
+
+[data-theme='dark'] .json-key     { color: #34d399; font-weight: 500; }
+[data-theme='dark'] .json-string  { color: #fbbf24; }
+[data-theme='dark'] .json-number  { color: #a78bfa; }
+[data-theme='dark'] .json-boolean { color: #a78bfa; }
+[data-theme='dark'] .json-null    { color: #6b7280; font-style: italic; }
+
+[data-theme='light'] .json-key     { color: #8b7528; font-weight: 500; }
+[data-theme='light'] .json-string  { color: #c06820; }
+[data-theme='light'] .json-number  { color: #7346c0; }
+[data-theme='light'] .json-boolean { color: #7346c0; }
+[data-theme='light'] .json-null    { color: #7a7065; font-style: italic; }

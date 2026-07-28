@@ -116,10 +116,10 @@ function doCopyAll() {
               class="pw-badge"
               :style="{ background: store.STRENGTH_COLORS[store.getStrength(pw).level] }"
             >{{ store.STRENGTH_LABELS[store.getStrength(pw).level] }} · {{ store.getStrength(pw).score }}分</span>
-            <button class="btn btn-copy" @click="doCopy(pw)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '✓' : '复制' }}</button>
+            <button class="btn btn-copy" @click="doCopy(pw)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
           <div class="pw-actions" v-if="store.passwords.length > 1">
-            <button class="btn btn-secondary" @click="doCopyAll">{{ allCopied ? '已复制 ✓' : '复制全部' }}</button>
+            <button class="btn btn-secondary" @click="doCopyAll">{{ allCopied ? '已复制' : '复制全部' }}</button>
             <button class="btn btn-now" @click="store.generate">重新生成</button>
           </div>
         </div>
@@ -142,13 +142,13 @@ function doCopyAll() {
 .password-tool {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  background: var(--bg-primary);
+  height: calc(100vh - 56px);
+  background: var(--bg-page);
 }
 
 .viewer-header {
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-card);
   display: flex;
   align-items: baseline;
@@ -156,35 +156,37 @@ function doCopyAll() {
 }
 
 .viewer-header h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .viewer-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
 .viewer-body {
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .pw-main {
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 28px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
+  overflow: auto;
+  height: 100%;
 }
 
 /* 设置卡片 */
 .settings-card {
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 4px 0;
 }
@@ -194,7 +196,7 @@ function doCopyAll() {
   align-items: center;
   padding: 16px 24px;
   gap: 16px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
 }
 
 .setting-row:last-child {
@@ -219,7 +221,7 @@ function doCopyAll() {
 .len-input {
   width: 58px;
   padding: 5px 8px;
-  border: 1px solid var(--border-input);
+  border: 1px solid var(--border);
   border-radius: 4px;
   background: var(--bg-input);
   color: var(--text-primary);
@@ -230,7 +232,7 @@ function doCopyAll() {
 }
 
 .len-input:focus {
-  border-color: var(--border-input-focus);
+  border-color: var(--accent);
 }
 
 .checkbox-group {
@@ -249,13 +251,13 @@ function doCopyAll() {
   user-select: none;
   padding: 4px 10px;
   border-radius: 4px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .cb.active {
-  background: var(--color-brand-light);
-  border-color: var(--color-brand);
+  background: var(--accent-light);
+  border-color: var(--accent);
   color: var(--text-primary);
 }
 
@@ -274,7 +276,7 @@ function doCopyAll() {
   gap: 12px;
   padding: 14px 20px;
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
@@ -282,7 +284,7 @@ function doCopyAll() {
   width: 4px;
   height: 32px;
   border-radius: 2px;
-  background: var(--border-color);
+  background: var(--border);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -339,7 +341,7 @@ function doCopyAll() {
 .btn-option {
   background: transparent;
   color: var(--text-muted);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
@@ -349,9 +351,9 @@ function doCopyAll() {
 }
 
 .btn-option.active {
-  background: var(--color-brand);
-  color: var(--text-btn-brand);
-  border-color: var(--color-brand);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: var(--accent);
 }
 
 .btn-copy {
@@ -363,12 +365,12 @@ function doCopyAll() {
 
 .btn-copy:hover {
   opacity: 1;
-  background: var(--bg-secondary);
+  background: var(--bg-card);
 }
 
 .btn-now {
-  background: var(--color-brand);
-  color: var(--text-btn-brand);
+  background: var(--accent);
+  color: var(--text-on-accent);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
@@ -377,14 +379,14 @@ function doCopyAll() {
 }
 
 .btn-secondary {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--border-color);
+  background: var(--border);
 }
 
 /* 状态栏 */
@@ -394,8 +396,8 @@ function doCopyAll() {
   gap: 8px;
   padding: 6px 20px;
   font-size: 13px;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
   color: var(--text-secondary);
   min-height: 30px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
@@ -417,7 +419,7 @@ function doCopyAll() {
 }
 
 .status-sep {
-  color: var(--border-color);
+  color: var(--border);
   user-select: none;
 }
 </style>

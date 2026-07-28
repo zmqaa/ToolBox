@@ -40,8 +40,8 @@ const sizeDisplay = computed(() => {
   gap: 8px;
   padding: 6px 20px;
   font-size: 13px;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
   color: var(--text-secondary);
   min-height: 30px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
@@ -67,7 +67,7 @@ const sizeDisplay = computed(() => {
 }
 
 .status-sep {
-  color: var(--border-color);
+  color: var(--border);
   user-select: none;
 }
 </style>

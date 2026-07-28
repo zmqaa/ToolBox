@@ -50,7 +50,7 @@ function doCopy() {
         :class="['btn btn-secondary', { 'btn-copied': justCopied }]"
         @click="doCopy"
         :disabled="!store.isValid"
-      >{{ justCopied ? '已复制 ✓' : '复制' }}</button>
+      >{{ justCopied ? '已复制' : '复制' }}</button>
       <button class="btn btn-ghost" @click="store.clear" :disabled="!store.hasContent">
         清空
       </button>
@@ -63,12 +63,12 @@ function doCopy() {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg-primary);
+  background: var(--bg-page);
 }
 
 .input-header {
   padding: 12px 18px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -77,7 +77,7 @@ function doCopy() {
 .input-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-label);
+  color: var(--text-muted);
   letter-spacing: 1px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
@@ -102,14 +102,14 @@ function doCopy() {
 }
 
 .input-textarea::placeholder {
-  color: var(--text-hint);
+  color: var(--text-muted);
 }
 
 .input-actions {
   display: flex;
   gap: 8px;
   padding: 12px 14px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
@@ -128,22 +128,22 @@ function doCopy() {
 }
 
 .btn-primary {
-  background: var(--color-brand);
-  color: var(--text-btn-brand);
+  background: var(--accent);
+  color: var(--text-on-accent);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-brand-hover);
+  background: var(--accent-hover);
 }
 
 .btn-secondary {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--border-color);
+  background: var(--border);
 }
 
 .btn-ghost {
@@ -152,13 +152,13 @@ function doCopy() {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--color-error);
 }
 
 .btn-copied {
-  background: var(--color-brand);
-  color: var(--text-btn-brand);
-  border-color: var(--color-brand);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: var(--accent);
 }
 </style>

@@ -99,7 +99,7 @@ function toggle() {
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  color: var(--text-label);
+  color: var(--text-muted);
   cursor: pointer;
   user-select: none;
   flex-shrink: 0;
@@ -108,7 +108,7 @@ function toggle() {
 }
 
 .expand-arrow:hover {
-  color: var(--color-brand);
+  color: var(--accent);
 }
 
 .node-key {

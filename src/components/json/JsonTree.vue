@@ -30,7 +30,7 @@ const rootValue = computed<JsonValue | null>(() => store.parsedData)
   flex: 1;
   padding: 20px;
   overflow: auto;
-  background: var(--bg-primary);
+  background: var(--bg-page);
 }
 
 .tree-empty,
@@ -48,10 +48,10 @@ const rootValue = computed<JsonValue | null>(() => store.parsedData)
 .empty-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-label);
+  color: var(--text-muted);
   letter-spacing: 1px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  border: 1px dashed var(--border-color);
+  border: 1px dashed var(--border);
   padding: 6px 16px;
   border-radius: 4px;
 }

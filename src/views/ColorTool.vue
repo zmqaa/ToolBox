@@ -64,22 +64,22 @@ function doCopy(text: string) {
           <div class="result-row">
             <span class="result-label">HEX</span>
             <code class="result-value">{{ store.result!.hex }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.hex)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '✓' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.hex)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">RGB</span>
             <code class="result-value">{{ store.result!.rgb }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.rgb)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '✓' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.rgb)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">RGBA</span>
             <code class="result-value">{{ store.result!.rgba }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.rgba)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '✓' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.rgba)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">HSL</span>
             <code class="result-value">{{ store.result!.hsl }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.hsl)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '✓' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.hsl)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-divider"></div>
           <div class="result-row">
@@ -132,13 +132,13 @@ function doCopy(text: string) {
 .color-tool {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  background: var(--bg-primary);
+  height: calc(100vh - 56px);
+  background: var(--bg-page);
 }
 
 .viewer-header {
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-card);
   display: flex;
   align-items: baseline;
@@ -146,29 +146,31 @@ function doCopy(text: string) {
 }
 
 .viewer-header h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .viewer-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
 .viewer-body {
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .clr-main {
   max-width: 640px;
   margin: 0 auto;
-  padding: 40px 28px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 14px;
+  overflow: auto;
+  height: 100%;
 }
 
 /* 输入 */
@@ -180,7 +182,7 @@ function doCopy(text: string) {
 .clr-input {
   flex: 1;
   padding: 14px 18px;
-  border: 1px solid var(--border-input);
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-input);
   color: var(--text-primary);
@@ -191,7 +193,7 @@ function doCopy(text: string) {
 }
 
 .clr-input:focus {
-  border-color: var(--border-input-focus);
+  border-color: var(--accent);
   background: var(--bg-input-focus);
 }
 
@@ -213,7 +215,7 @@ function doCopy(text: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   transition: background 0.2s;
 }
 
@@ -227,7 +229,7 @@ function doCopy(text: string) {
 /* 结果卡片 */
 .result-card {
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 6px 0;
   box-shadow: var(--shadow-sm);
@@ -259,7 +261,7 @@ function doCopy(text: string) {
 
 .result-divider {
   height: 1px;
-  background: var(--border-color);
+  background: var(--border);
   margin: 4px 20px;
 }
 
@@ -277,7 +279,7 @@ function doCopy(text: string) {
 
 .btn-copy:hover {
   opacity: 1;
-  background: var(--bg-secondary);
+  background: var(--bg-card);
 }
 
 /* 空/错误 */
@@ -324,7 +326,7 @@ function doCopy(text: string) {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--color-error);
 }
 
@@ -335,8 +337,8 @@ function doCopy(text: string) {
   gap: 8px;
   padding: 6px 20px;
   font-size: 13px;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
   color: var(--text-secondary);
   min-height: 30px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
@@ -362,7 +364,7 @@ function doCopy(text: string) {
 }
 
 .status-sep {
-  color: var(--border-color);
+  color: var(--border);
   user-select: none;
 }
 </style>

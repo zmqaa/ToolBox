@@ -79,7 +79,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
               :class="['btn btn-secondary', { 'btn-copied': justCopied }]"
               @click="doCopy"
               :disabled="!store.isValid"
-            >{{ justCopied ? '已复制 ✓' : '复制' }}</button>
+            >{{ justCopied ? '已复制' : '复制' }}</button>
           </div>
         </div>
         <div class="sql-output" v-if="store.formattedSql">
@@ -122,13 +122,13 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 .sql-formatter {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  background: var(--bg-primary);
+  height: calc(100vh - 56px);
+  background: var(--bg-page);
 }
 
 .viewer-header {
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-card);
   display: flex;
   align-items: baseline;
@@ -136,14 +136,14 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 .viewer-header h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .viewer-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -160,7 +160,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 
 .input-panel {
   width: 45%;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border);
 }
 
 .output-panel {
@@ -169,7 +169,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 
 .panel-header {
   padding: 10px 18px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -179,7 +179,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 .panel-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-label);
+  color: var(--text-muted);
   letter-spacing: 1px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
@@ -193,7 +193,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 .action-sep {
   width: 1px;
   height: 16px;
-  background: var(--border-color);
+  background: var(--border);
   margin: 0 4px;
 }
 
@@ -217,14 +217,14 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 .sql-textarea::placeholder {
-  color: var(--text-hint);
+  color: var(--text-muted);
 }
 
 .sql-output {
   flex: 1;
   padding: 20px;
   overflow: auto;
-  background: var(--bg-primary);
+  background: var(--bg-page);
 }
 
 .sql-output pre {
@@ -258,10 +258,10 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 .empty-label {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-label);
+  color: var(--text-muted);
   letter-spacing: 1px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  border: 1px dashed var(--border-color);
+  border: 1px dashed var(--border);
   padding: 6px 16px;
   border-radius: 4px;
 }
@@ -314,8 +314,8 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 
 .btn-option {
   background: transparent;
-  color: var(--text-label);
-  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
@@ -325,20 +325,20 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 .btn-option.active {
-  background: var(--color-brand);
-  color: var(--text-btn-brand);
-  border-color: var(--color-brand);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  border-color: var(--accent);
 }
 
 .btn-secondary {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--text-primary);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--border-color);
+  background: var(--border);
 }
 
 .btn-ghost {
@@ -348,7 +348,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   color: var(--color-error);
 }
 
@@ -359,8 +359,8 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
   gap: 8px;
   padding: 6px 20px;
   font-size: 13px;
-  background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
   color: var(--text-secondary);
   min-height: 30px;
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
@@ -386,13 +386,13 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 .status-sep {
-  color: var(--border-color);
+  color: var(--border);
   user-select: none;
 }
 
 .btn-copied {
-  background: var(--color-brand) !important;
-  color: var(--text-btn-brand) !important;
-  border-color: var(--color-brand) !important;
+  background: var(--accent) !important;
+  color: var(--text-on-accent) !important;
+  border-color: var(--accent) !important;
 }
 </style>

@@ -26,13 +26,13 @@ import StatusBar from '@/components/json/StatusBar.vue'
 .json-viewer {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  background: var(--bg-primary);
+  height: calc(100vh - 56px);
+  background: var(--bg-page);
 }
 
 .viewer-header {
-  padding: 16px 28px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border);
   background: var(--bg-card);
   display: flex;
   align-items: baseline;
@@ -40,14 +40,14 @@ import StatusBar from '@/components/json/StatusBar.vue'
 }
 
 .viewer-header h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
 }
 
 .viewer-desc {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -59,7 +59,7 @@ import StatusBar from '@/components/json/StatusBar.vue'
 
 .viewer-input-panel {
   width: 45%;
-  border-right: 1px solid var(--border-color);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
 }
