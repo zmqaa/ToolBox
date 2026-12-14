@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
+import { useCopy } from '@/composables/useCopy'
 import { useSqlStore } from '@/stores/sqlStore'
 import type { KeywordCase } from '@/utils/sqlFormatter'
 
 const store = useSqlStore()
+const editor = ref<HTMLTextAreaElement>()
+const mobilePanel = ref<'input' | 'result'>('input')
 
 let debounceTimer: ReturnType<typeof setTimeout>
 
@@ -19,33 +22,39 @@ function setCase(kc: KeywordCase) {
   store.setKeywordCase(kc)
 }
 
-const justCopied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout>
-function doCopy() {
-  store.copyFormatted()
-  justCopied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => { justCopied.value = false }, 1500)
+const { copy, justCopied, copyError } = useCopy()
+function clear() {
+  clearTimeout(debounceTimer)
+  store.clear()
 }
+function doCopy() {
+  clearTimeout(debounceTimer)
+  if (editor.value) store.setRawString(editor.value.value)
+  if (store.isValid) void copy(store.formattedSql)
+}
+onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
   <div class="sql-formatter">
-    <div class="viewer-header">
-      <h2>SQL 格式化</h2>
-      <span class="viewer-desc">粘贴 SQL 语句，自动格式化排版，支持关键词大小写切换</span>
-    </div>
 
+    <p v-if="copyError" class="copy-error" role="alert">{{ copyError }}</p>
+    <div class="mobile-panel-tabs" aria-label="整理区域">
+      <button :aria-pressed="mobilePanel === 'input'" @click="mobilePanel = 'input'">输入</button>
+      <button :aria-pressed="mobilePanel === 'result'" @click="mobilePanel = 'result'">结果</button>
+    </div>
     <div class="viewer-body">
       <!-- 左侧输入 -->
-      <div class="panel input-panel">
+      <div class="panel input-panel" :class="{ 'mobile-panel-hidden': mobilePanel !== 'input' }">
         <div class="panel-header">
           <span class="panel-label">输入</span>
           <div class="panel-actions">
-            <button class="btn btn-ghost" @click="store.clear" :disabled="!store.hasContent">清空</button>
+            <button class="btn btn-ghost" @click="clear" :disabled="!store.hasContent">清空</button>
           </div>
         </div>
         <textarea
+          ref="editor"
+          aria-label="SQL 输入内容"
           class="sql-textarea"
           placeholder='在此粘贴 SQL 语句...
 
@@ -58,7 +67,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
       </div>
 
       <!-- 右侧输出 -->
-      <div class="panel output-panel">
+      <div class="panel output-panel" :class="{ 'mobile-panel-hidden': mobilePanel !== 'result' }">
         <div class="panel-header">
           <span class="panel-label">输出</span>
           <div class="panel-actions">
@@ -87,7 +96,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
         </div>
         <div v-else-if="!store.hasContent" class="output-empty">
           <div class="empty-label">格式化输出</div>
-          <p>在左侧输入 SQL 后，格式化结果将显示在这里。</p>
+          <p>在左侧放入 SQL 内容，整理后的结果会显示在这里。</p>
         </div>
         <div v-else-if="store.error" class="output-error">
           <div class="error-label">格式化错误</div>
@@ -100,7 +109,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
     <div :class="['status-bar', { 'status-error': store.error }]">
       <template v-if="!store.hasContent">
         <span class="status-dot idle"></span>
-        <span>就绪 — 粘贴 SQL 后自动格式化</span>
+        <span>准备好了，粘贴 SQL 内容后会自动整理</span>
       </template>
       <template v-else-if="store.error">
         <span class="status-dot err"></span>
@@ -122,38 +131,19 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 .sql-formatter {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
-}
-
-.viewer-header {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.viewer-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.viewer-desc {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .viewer-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   overflow: hidden;
 }
 
 .panel {
+  min-width: 0;
   display: flex;
   flex-direction: column;
 }
@@ -186,6 +176,7 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 
 .panel-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -353,18 +344,6 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
 }
 
 /* 状态栏 */
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-error {
   color: var(--color-error);
@@ -394,5 +373,13 @@ select u.id, u.name, o.amount from users u left join orders o on u.id = o.user_i
   background: var(--accent) !important;
   color: var(--text-on-accent) !important;
   border-color: var(--accent) !important;
+}
+@media (max-width: 768px) {
+  .viewer-body { flex-direction: column; }
+  .panel { flex: 1; min-height: 0; width: 100%; border-right: 0; }
+  .panel-header { gap: 8px; flex-wrap: wrap; }
+  .panel-actions { gap: 4px; }
+  .sql-textarea { min-height: 0; }
+  .status-bar { flex-shrink: 0; flex-wrap: wrap; }
 }
 </style>

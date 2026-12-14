@@ -20,6 +20,8 @@ export interface CompressResult {
   size: number
   width: number
   height: number
+  originalWidth: number
+  originalHeight: number
 }
 
 /**
@@ -27,15 +29,17 @@ export interface CompressResult {
  */
 function loadImage(file: File | Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new Error('图片加载失败'))
-      img.src = reader.result as string
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      URL.revokeObjectURL(url)
+      resolve(img)
     }
-    reader.onerror = () => reject(new Error('文件读取失败'))
-    reader.readAsDataURL(file)
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('图片加载失败，文件可能损坏或格式不受支持'))
+    }
+    img.src = url
   })
 }
 
@@ -61,7 +65,7 @@ function calcSize(
     h = maxH
   }
 
-  return { width: w, height: h }
+  return { width: Math.max(1, w), height: Math.max(1, h) }
 }
 
 /**
@@ -92,18 +96,24 @@ export async function compressImage(
   // 使用高质量缩放（平滑插值）
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
+  if (options.format === 'image/jpeg') {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, width, height)
+  }
   ctx.drawImage(img, 0, 0, width, height)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
+        canvas.width = 0
+        canvas.height = 0
         if (!blob) {
           reject(new Error('压缩失败'))
           return
         }
         // 释放旧的 object URL 在调用方处理
         const url = URL.createObjectURL(blob)
-        resolve({ blob, url, size: blob.size, width, height })
+        resolve({ blob, url, size: blob.size, width, height, originalWidth: img.naturalWidth, originalHeight: img.naturalHeight })
       },
       options.format,
       options.quality,

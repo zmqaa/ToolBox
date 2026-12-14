@@ -12,6 +12,7 @@ type DiffFilter = 'all' | JsonDiffType
 const originalText = ref('')
 const updatedText = ref('')
 const activeFilter = ref<DiffFilter>('all')
+const mobilePanel = ref<'input' | 'result'>('input')
 
 const originalResult = computed(() =>
   originalText.value.trim() ? parseJson(originalText.value) : null,
@@ -81,7 +82,7 @@ function errorText(result: typeof originalResult.value): string {
 <template>
   <div class="json-compare">
     <div class="compare-toolbar">
-      <span class="compare-note">按 JSON 结构比较，对象字段顺序不影响结果；数组按索引比较</span>
+
       <div class="toolbar-actions">
         <button class="toolbar-button" :disabled="!originalText && !updatedText" @click="formatBoth">
           格式化两侧
@@ -95,7 +96,11 @@ function errorText(result: typeof originalResult.value): string {
       </div>
     </div>
 
-    <div class="compare-inputs">
+    <div class="mobile-panel-tabs" aria-label="对比区域">
+      <button :aria-pressed="mobilePanel === 'input'" @click="mobilePanel = 'input'">输入</button>
+      <button :aria-pressed="mobilePanel === 'result'" @click="mobilePanel = 'result'">对比结果</button>
+    </div>
+    <div class="compare-inputs" :class="{ 'mobile-panel-hidden': mobilePanel !== 'input' }">
       <section class="compare-editor">
         <div class="editor-header">
           <span class="editor-title">原始 JSON</span>
@@ -107,6 +112,7 @@ function errorText(result: typeof originalResult.value): string {
           </span>
         </div>
         <textarea
+          aria-label="原始 JSON 内容"
           v-model="originalText"
           class="compare-textarea"
           placeholder='粘贴原始 JSON，例如 {"status":"old"}'
@@ -128,6 +134,7 @@ function errorText(result: typeof originalResult.value): string {
           </span>
         </div>
         <textarea
+          aria-label="新 JSON 内容"
           v-model="updatedText"
           class="compare-textarea"
           placeholder='粘贴新 JSON，例如 {"status":"new"}'
@@ -139,7 +146,7 @@ function errorText(result: typeof originalResult.value): string {
       </section>
     </div>
 
-    <section class="diff-panel">
+    <section class="diff-panel" :class="{ 'mobile-panel-hidden': mobilePanel !== 'result' }">
       <div class="diff-toolbar">
         <div class="diff-heading">
           <span class="diff-title">结构差异</span>
@@ -203,6 +210,10 @@ function errorText(result: typeof originalResult.value): string {
         </div>
       </div>
     </section>
+    <div class="status-bar">
+      <span v-if="bothValid">共 {{ differences.length }} 处差异</span>
+      <span v-else>按结构比较，忽略对象字段顺序，数组按索引比较</span>
+    </div>
   </div>
 </template>
 
@@ -221,7 +232,7 @@ function errorText(result: typeof originalResult.value): string {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 18px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-card);
 }
@@ -325,7 +336,7 @@ function errorText(result: typeof originalResult.value): string {
   border: 0;
   background: var(--bg-input);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.65;
   tab-size: 2;
 }
@@ -360,7 +371,7 @@ function errorText(result: typeof originalResult.value): string {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 18px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--bg-card);
 }
@@ -546,7 +557,7 @@ function errorText(result: typeof originalResult.value): string {
 
   .compare-inputs {
     grid-template-columns: 1fr;
-    flex-basis: 48%;
+    flex: 1;
     overflow: auto;
   }
 

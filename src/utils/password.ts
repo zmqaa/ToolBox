@@ -25,53 +25,40 @@ const DIGITS = '0123456789'
 const SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?'
 const AMBIGUOUS = '0O1lI'
 
+function randomIndex(size: number): number {
+  const values = new Uint32Array(1)
+  const limit = Math.floor(0x100000000 / size) * size
+  do {
+    crypto.getRandomValues(values)
+  } while (values[0] >= limit)
+  return values[0] % size
+}
+
+export function passwordCharacterGroups(opts: PasswordOptions): string[] {
+  return [opts.upper ? UPPER : '', opts.lower ? LOWER : '', opts.digits ? DIGITS : '', opts.symbols ? SYMBOLS : '']
+    .map(group => opts.excludeAmbiguous ? [...group].filter(c => !AMBIGUOUS.includes(c)).join('') : group)
+    .filter(Boolean)
+}
+
 export function generatePasswords(opts: PasswordOptions): string[] {
-  let pool = ''
-  if (opts.upper) pool += UPPER
-  if (opts.lower) pool += LOWER
-  if (opts.digits) pool += DIGITS
-  if (opts.symbols) pool += SYMBOLS
-
-  // 排除易混淆字符
-  if (opts.excludeAmbiguous) {
-    pool = pool.split('').filter(c => !AMBIGUOUS.includes(c)).join('')
+  const groups = passwordCharacterGroups(opts)
+  if (!groups.length) return []
+  if (!Number.isInteger(opts.length) || opts.length < groups.length || opts.length > 128) {
+    throw new Error(`密码长度应为 ${groups.length} 到 128 的整数`)
   }
-
-  if (!pool) return []
-
-  const results: string[] = []
-  for (let n = 0; n < opts.count; n++) {
-    let pw = ''
-    // 确保每种选中的字符集至少出现一次
-    const required: string[] = []
-    if (opts.upper) required.push(...UPPER.split('').filter(c => pool.includes(c)))
-    if (opts.lower) required.push(...LOWER.split('').filter(c => pool.includes(c)))
-    if (opts.digits) required.push(...DIGITS.split('').filter(c => pool.includes(c)))
-    if (opts.symbols) required.push(...SYMBOLS.split('').filter(c => pool.includes(c)))
-
-    // 先用随机池填满
-    for (let i = 0; i < opts.length; i++) {
-      pw += pool[Math.floor(Math.random() * pool.length)]
-    }
-
-    // 保证每类至少一个：替换前面几个位置
-    if (required.length > 0 && opts.length >= required.length) {
-      const arr = pw.split('')
-      for (let i = 0; i < required.length; i++) {
-        arr[i] = required[i][Math.floor(Math.random() * required[i].length)]
-      }
-      // 打乱
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]]
-      }
-      pw = arr.join('')
-    }
-
-    results.push(pw)
+  if (!Number.isInteger(opts.count) || opts.count < 1 || opts.count > 100) {
+    throw new Error('生成数量应为 1 到 100 的整数')
   }
-
-  return results
+  const pool = groups.join('')
+  return Array.from({ length: opts.count }, () => {
+    const chars = groups.map(group => group[randomIndex(group.length)])
+    while (chars.length < opts.length) chars.push(pool[randomIndex(pool.length)])
+    for (let i = chars.length - 1; i > 0; i--) {
+      const j = randomIndex(i + 1)
+      ;[chars[i], chars[j]] = [chars[j], chars[i]]
+    }
+    return chars.join('')
+  })
 }
 
 /** 评估密码强度 */

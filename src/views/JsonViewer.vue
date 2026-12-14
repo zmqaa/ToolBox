@@ -8,35 +8,30 @@ import StatusBar from '@/components/json/StatusBar.vue'
 type JsonMode = 'view' | 'compare'
 
 const mode = ref<JsonMode>('view')
+const mobilePanel = ref<'input' | 'result'>('input')
 </script>
 
 <template>
   <div class="json-viewer">
-    <div class="viewer-header">
-      <div class="viewer-heading">
-        <h2>JSON 查看器</h2>
-        <span class="viewer-desc">
-          {{
-            mode === 'view'
-              ? '粘贴 JSON 文本并浏览树形结构'
-              : '比较两份 JSON 的结构和内容差异'
-          }}
-        </span>
-      </div>
+    <Teleport to="#tool-controls">
       <div class="mode-switch" aria-label="JSON 工具模式">
-        <button :class="{ active: mode === 'view' }" @click="mode = 'view'">
+        <button :aria-pressed="mode === 'view'" :class="{ active: mode === 'view' }" @click="mode = 'view'">
           查看
         </button>
-        <button :class="{ active: mode === 'compare' }" @click="mode = 'compare'">
+        <button :aria-pressed="mode === 'compare'" :class="{ active: mode === 'compare' }" @click="mode = 'compare'">
           对比
         </button>
       </div>
+    </Teleport>
+    <div v-show="mode === 'view'" class="mobile-panel-tabs" aria-label="查看区域">
+      <button :aria-pressed="mobilePanel === 'input'" @click="mobilePanel = 'input'">输入</button>
+      <button :aria-pressed="mobilePanel === 'result'" @click="mobilePanel = 'result'">结果</button>
     </div>
     <div v-show="mode === 'view'" class="viewer-body">
-      <div class="viewer-input-panel">
+      <div class="viewer-input-panel" :class="{ 'mobile-panel-hidden': mobilePanel !== 'input' }">
         <JsonInput />
       </div>
-      <div class="viewer-tree-panel">
+      <div class="viewer-tree-panel" :class="{ 'mobile-panel-hidden': mobilePanel !== 'result' }">
         <JsonTree />
       </div>
     </div>
@@ -49,45 +44,16 @@ const mode = ref<JsonMode>('view')
 .json-viewer {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
-}
-
-.viewer-header {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.viewer-heading {
-  display: flex;
-  align-items: baseline;
-  min-width: 0;
-  gap: 14px;
-}
-
-.viewer-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.viewer-desc {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .mode-switch {
   display: flex;
   flex-shrink: 0;
-  padding: 3px;
+  padding: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--bg-input);
 }
 
@@ -107,7 +73,7 @@ const mode = ref<JsonMode>('view')
 }
 
 .mode-switch button.active {
-  background: var(--bg-elevated);
+  background: var(--accent-light);
   color: var(--accent);
   box-shadow: var(--shadow-sm);
 }
@@ -134,20 +100,6 @@ const mode = ref<JsonMode>('view')
 }
 
 @media (max-width: 768px) {
-  .viewer-header {
-    align-items: flex-start;
-    padding: 10px 16px;
-  }
-
-  .viewer-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  .viewer-desc {
-    display: none;
-  }
 
   .viewer-body {
     overflow: auto;
@@ -157,7 +109,8 @@ const mode = ref<JsonMode>('view')
   .viewer-input-panel,
   .viewer-tree-panel {
     width: 100%;
-    min-height: 360px;
+    min-height: 0;
+    flex: 1;
     border-right: 0;
   }
 

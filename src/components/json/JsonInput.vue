@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
+import { useCopy } from '@/composables/useCopy'
 import { useJsonStore } from '@/stores/jsonStore'
 
 const store = useJsonStore()
+const editor = ref<HTMLTextAreaElement>()
 
 let debounceTimer: ReturnType<typeof setTimeout>
 
@@ -14,22 +16,45 @@ function onInput(e: Event) {
   }, 150)
 }
 
-const justCopied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout>
-function doCopy() {
-  store.copyFormatted()
-  justCopied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => { justCopied.value = false }, 1500)
+const { copy, justCopied, copyError } = useCopy()
+function syncInput() {
+  clearTimeout(debounceTimer)
+  if (editor.value) store.setRawString(editor.value.value)
 }
+function doFormat() { syncInput(); store.doFormat() }
+function doMinify() { syncInput(); store.doMinify() }
+function clear() { clearTimeout(debounceTimer); store.clear() }
+function doCopy() {
+  syncInput()
+  if (store.isValid) void copy(store.formattedJson)
+}
+onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
   <div class="json-input">
     <div class="input-header">
       <span class="input-label">输入</span>
+      <div class="input-actions">
+        <button class="btn btn-primary" @click="doFormat" :disabled="!store.hasContent">
+          格式化
+        </button>
+        <button class="btn btn-secondary" @click="doMinify" :disabled="!store.hasContent">
+          压缩
+        </button>
+        <button
+          :class="['btn btn-secondary', { 'btn-copied': justCopied }]"
+          @click="doCopy"
+          :disabled="!store.isValid"
+        >{{ justCopied ? '已复制' : '复制' }}</button>
+        <button class="btn btn-ghost" @click="clear" :disabled="!store.hasContent">
+          清空
+        </button>
+      </div>
     </div>
     <textarea
+      ref="editor"
+      aria-label="JSON 输入内容"
       class="input-textarea"
       placeholder='在此粘贴 JSON 文本...
 
@@ -39,22 +64,7 @@ function doCopy() {
       @input="onInput"
       spellcheck="false"
     ></textarea>
-    <div class="input-actions">
-      <button class="btn btn-primary" @click="store.doFormat" :disabled="!store.hasContent">
-        格式化
-      </button>
-      <button class="btn btn-secondary" @click="store.doMinify" :disabled="!store.hasContent">
-        压缩
-      </button>
-      <button
-        :class="['btn btn-secondary', { 'btn-copied': justCopied }]"
-        @click="doCopy"
-        :disabled="!store.isValid"
-      >{{ justCopied ? '已复制' : '复制' }}</button>
-      <button class="btn btn-ghost" @click="store.clear" :disabled="!store.hasContent">
-        清空
-      </button>
-    </div>
+    <p v-if="copyError" class="copy-error" role="alert">{{ copyError }}</p>
   </div>
 </template>
 
@@ -83,6 +93,7 @@ function doCopy() {
 }
 
 .input-textarea {
+  min-height: 0;
   flex: 1;
   border: none;
   resize: none;
@@ -90,7 +101,7 @@ function doCopy() {
   background: var(--bg-input);
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   tab-size: 2;
   outline: none;
@@ -108,8 +119,7 @@ function doCopy() {
 .input-actions {
   display: flex;
   gap: 8px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--border);
+
   flex-wrap: wrap;
 }
 

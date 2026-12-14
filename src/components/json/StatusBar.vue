@@ -34,18 +34,6 @@ const sizeDisplay = computed(() => {
 </template>
 
 <style scoped>
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-error {
   color: var(--color-error);

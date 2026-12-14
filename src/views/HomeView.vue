@@ -1,160 +1,69 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import type { NavItem } from '@/types'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { collections, searchTools } from '@/config/tools'
+import { useFavoritesStore } from '@/stores/favoritesStore'
+import ToolGrid from '@/components/common/ToolGrid.vue'
+import ToolIcon from '@/components/common/ToolIcon.vue'
 
-const router = useRouter()
-
-const tools: NavItem[] = [
-  { path: '/json-viewer',    label: 'JSON 查看器',   icon: '{}',   available: true },
-  { path: '/sql-formatter',  label: 'SQL 格式化',    icon: 'SQ',   available: true },
-  { path: '/timestamp',      label: '时间戳转换',    icon: 'ts',   available: true },
-  { path: '/password',       label: '密码生成器',    icon: '**',   available: true },
-  { path: '/color',          label: '颜色转换',      icon: '#',    available: true },
-  { path: '/image-compress', label: '图片压缩',      icon: 'IMG',  available: true },
-  { path: '/base64',         label: 'Base64 编解码', icon: '64',   available: false },
-  { path: '/url-encode',     label: 'URL 编解码',    icon: 'URL',  available: false },
-  { path: '/regex',          label: '正则测试器',    icon: '.*',   available: false },
-]
-
-function goTool(path: string, available: boolean) {
-  if (available) {
-    router.push(path)
-  }
+const props = defineProps<{ collectionPath?: string }>()
+const favorites = useFavoritesStore()
+const query = ref('')
+const onlyFavorites = ref(false)
+const search = ref<HTMLInputElement>()
+const collection = computed(() => collections.find(c => c.path === props.collectionPath))
+const items = computed(() => searchTools(query.value).filter(tool =>
+  (!collection.value || tool.category === collection.value.category) &&
+  (!onlyFavorites.value || favorites.has(tool.path))
+))
+watch(() => props.collectionPath, reset)
+function reset() {
+  query.value = ''
+  onlyFavorites.value = false
 }
+function shortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.key !== '/' ||
+    document.querySelector('dialog[open]') || (event.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]')) return
+  event.preventDefault()
+  search.value?.focus()
+}
+onMounted(() => window.addEventListener('keydown', shortcut))
+onUnmounted(() => window.removeEventListener('keydown', shortcut))
 </script>
 
 <template>
-  <div class="home">
-    <div class="home-hero">
-      <h1 class="home-title">&gt;_ Tool</h1>
-      <p class="home-subtitle">开发者常用小工具集合，所有数据仅在浏览器本地处理</p>
+  <Teleport to="#tool-controls">
+    <label class="search">
+      <ToolIcon name="search" />
+      <input ref="search" v-model="query" type="search" placeholder="搜索工具或用途" aria-label="搜索工具" aria-keyshortcuts="/" @keydown.esc="query = ''" />
+      <kbd>/</kbd>
+    </label>
+  </Teleport>
+  <section class="directory">
+    <div class="filters">
+      <button :aria-pressed="!onlyFavorites" @click="onlyFavorites = false">全部</button>
+      <button :aria-pressed="onlyFavorites" @click="onlyFavorites = true"><ToolIcon name="star" :size="14" />常用</button>
+      <span role="status">{{ items.length }} 个工具</span>
     </div>
-
-    <div class="tool-grid">
-      <div
-        v-for="tool in tools"
-        :key="tool.path"
-        :class="['tool-card', { 'tool-disabled': !tool.available }]"
-        @click="goTool(tool.path, tool.available)"
-      >
-        <span class="tool-icon">{{ tool.icon }}</span>
-        <span class="tool-name">{{ tool.label }}</span>
-        <span v-if="!tool.available" class="tool-coming">即将</span>
-      </div>
-    </div>
-  </div>
+    <ToolGrid :items="items" />
+    <p v-if="favorites.persistenceError" role="alert">{{ favorites.persistenceError }}</p>
+    <p v-if="!items.length">没有符合条件的工具 <button class="tool-button" @click="reset">重置筛选</button></p>
+  </section>
 </template>
 
 <style scoped>
-.home {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 80px 32px 64px;
-}
-
-/* Hero */
-.home-hero {
-  text-align: center;
-  margin-bottom: 48px;
-}
-
-.home-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  margin-bottom: 12px;
-}
-
-.home-subtitle {
-  font-size: 15px;
-  color: var(--text-muted);
-  line-height: 1.6;
-}
-
-/* Tool grid */
-.tool-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
-}
-
-.tool-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 26px 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.2s;
-  text-align: center;
-}
-
-.tool-card:hover:not(.tool-disabled) {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent-light);
-  transform: translateY(-2px);
-}
-
-.tool-card.tool-disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.tool-icon {
-  font-size: 28px;
-  line-height: 1;
-  font-weight: 700;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-  color: var(--accent);
-}
-
-.tool-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.tool-coming {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--tag-bg);
-  padding: 2px 8px;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-/* Responsive */
-@media (max-width: 767px) {
-  .home {
-    padding: 40px 18px 48px;
-  }
-
-  .home-title {
-    font-size: 24px;
-  }
-
-  .tool-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .tool-card {
-    padding: 16px 8px;
-    gap: 6px;
-  }
-
-  .tool-icon {
-    font-size: 22px;
-  }
-
-  .tool-name {
-    font-size: 13px;
-  }
-}
+.search, .filters, button { display: flex; align-items: center; gap: 7px; }
+.search { width: min(340px,48vw); height: 31px; padding: 0 9px; border: 1px solid var(--border-strong); border-radius: 5px; background: var(--bg-page); color: var(--text-muted); }
+.search:focus-within { border-color: var(--accent); }
+.search input { flex: 1; min-width: 0; font: inherit; background: transparent; color: var(--text-primary); border: none; }
+.search input::placeholder { color: var(--text-muted); }
+:root .search input:focus-visible { outline: none; }
+kbd { border: 1px solid var(--border-strong); border-radius: 3px; font-size: 11px; padding: 1px 5px; }
+.directory { padding: 0 clamp(12px,2vw,40px) 16px; }
+.filters { padding: 12px 0; font-size: 13px; color: var(--text-muted); }
+.filters button { padding: 0 13px; height: 30px; background: transparent; color: var(--text-secondary); border-radius: 4px; }
+.filters button:hover { background: var(--tag-bg); }
+.filters button[aria-pressed=true] { color: var(--accent); background: var(--accent-light); }
+.filters span { margin-left: auto; font-size: 12px; }
+p { padding: 32px; color: var(--text-muted); text-align: center; }
+@media (max-width: 480px) { kbd { display: none; } }
 </style>

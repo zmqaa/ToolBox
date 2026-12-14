@@ -1,61 +1,30 @@
 <script setup lang="ts">
+import ToolIcon from '@/components/common/ToolIcon.vue'
+defineProps<{ rail: boolean }>()
+const icons = { light: 'sun', dark: 'moon', auto: 'monitor' }
 import { useThemeStore } from '@/stores/themeStore'
-
-defineProps<{
-  collapsed: boolean
-}>()
+import type { ThemeMode } from '@/types'
 
 const theme = useThemeStore()
+const options: { mode: ThemeMode; label: string }[] = [
+  { mode: 'light', label: '浅色' },
+  { mode: 'dark', label: '深色' },
+  { mode: 'auto', label: '跟随系统' },
+]
 </script>
 
 <template>
-  <div class="theme-toggle" @click="theme.toggle" :title="`当前：${theme.resolved === 'dark' ? '深色模式' : '浅色模式'} — 点击切换`">
-    <span class="theme-indicator" :class="theme.resolved"></span>
-    <span v-show="!collapsed" class="theme-label">{{ theme.resolved === 'dark' ? '深色' : '浅色' }}</span>
+  <div class="theme-switch" :class="{ rail }" role="group" aria-label="页面主题">
+    <button v-for="option in options" :key="option.mode" :aria-label="option.label" :aria-pressed="theme.mode === option.mode" :title="option.label" @click="theme.setMode(option.mode)">
+      <ToolIcon :name="icons[option.mode]" />
+    </button>
   </div>
 </template>
 
 <style scoped>
-.theme-toggle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  border-top: 1px solid var(--border-color);
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.15s;
-  margin-top: auto;
-}
-
-.theme-toggle:hover {
-  background: var(--bg-sidebar-hover);
-}
-
-.theme-indicator {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  border: 2px solid;
-}
-
-.theme-indicator.light {
-  background: #fbbf24;
-  border-color: #f59e0b;
-  box-shadow: 0 0 6px rgba(251, 191, 36, 0.4);
-}
-
-.theme-indicator.dark {
-  background: #6366f1;
-  border-color: #818cf8;
-  box-shadow: 0 0 6px rgba(99, 102, 241, 0.4);
-}
-
-.theme-label {
-  font-size: 15px;
-  color: var(--text-sidebar);
-  font-weight: 500;
-  white-space: nowrap;
-}
+.theme-switch { display: flex; justify-content: center; gap: 4px; padding: 7px; border-top: 1px solid var(--border); }
+.rail { flex-direction: column; }
+button { display: grid; place-items: center; width: 100%; height: 30px; border-radius: 4px; background: transparent; color: var(--text-muted); }
+button:hover { background: var(--tag-bg); }
+button[aria-pressed=true] { background: var(--accent-light); color: var(--accent); }
 </style>

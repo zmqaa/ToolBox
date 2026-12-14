@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { useCopy } from '@/composables/useCopy'
 import { usePasswordStore } from '@/stores/passwordStore'
 
 const store = usePasswordStore()
@@ -8,32 +8,19 @@ store.generate()
 
 const LENGTH_PRESETS = [8, 12, 16, 20, 24, 32]
 
-const justCopied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout>
-function doCopy(text: string) {
-  store.copy(text)
-  justCopied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => { justCopied.value = false }, 1500)
+const { copy, copiedKey, copyError } = useCopy()
+function doCopy(text: string | number, key: string) {
+  void copy(String(text), key)
 }
-
-const allCopied = ref(false)
-let allCopyTimer: ReturnType<typeof setTimeout>
 function doCopyAll() {
-  store.copyAll()
-  allCopied.value = true
-  clearTimeout(allCopyTimer)
-  allCopyTimer = setTimeout(() => { allCopied.value = false }, 1500)
+  void copy(store.passwords.join('\n'), 'all')
 }
 </script>
 
 <template>
   <div class="password-tool">
-    <div class="viewer-header">
-      <h2>密码生成器</h2>
-      <span class="viewer-desc">随机生成强密码，可调长度/字符集，支持批量生成</span>
-    </div>
 
+    <p v-if="copyError" class="copy-error" role="alert">{{ copyError }}</p>
     <div class="viewer-body">
       <div class="pw-main">
         <!-- 设置区 -->
@@ -49,9 +36,9 @@ function doCopyAll() {
               >{{ n }}</button>
               <input
                 type="number"
-                class="len-input"
+                class="len-input" aria-label="自定义密码长度"
                 :value="store.opts.length"
-                @input="store.opts.length = Math.max(4, Math.min(128, Number(($event.target as HTMLInputElement).value))); store.generate()"
+                @input="store.opts.length = Math.max(4, Math.min(128, Math.floor(Number(($event.target as HTMLInputElement).value)))); store.generate()"
                 min="4" max="128"
               />
             </div>
@@ -74,7 +61,7 @@ function doCopyAll() {
             </div>
           </div>
           <div class="setting-row">
-            <span class="setting-label">&nbsp;</span>
+            <span class="setting-label">过滤</span>
             <div class="checkbox-group">
               <label :class="['cb', { active: store.opts.excludeAmbiguous }]">
                 <input type="checkbox" v-model="store.opts.excludeAmbiguous" @change="store.generate" />
@@ -95,6 +82,7 @@ function doCopyAll() {
           </div>
         </div>
 
+        <p v-if="store.error" class="copy-error" role="alert">{{ store.error }}</p>
         <!-- 结果区 -->
         <div class="pw-results" v-if="store.passwords.length">
           <div
@@ -116,10 +104,10 @@ function doCopyAll() {
               class="pw-badge"
               :style="{ background: store.STRENGTH_COLORS[store.getStrength(pw).level] }"
             >{{ store.STRENGTH_LABELS[store.getStrength(pw).level] }} · {{ store.getStrength(pw).score }}分</span>
-            <button class="btn btn-copy" @click="doCopy(pw)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+            <button class="btn btn-copy" @click="doCopy(pw, `password-${i}`)" :title="copiedKey === `password-${i}` ? '已复制' : '复制'">{{ copiedKey === `password-${i}` ? '已复制' : '复制' }}</button>
           </div>
-          <div class="pw-actions" v-if="store.passwords.length > 1">
-            <button class="btn btn-secondary" @click="doCopyAll">{{ allCopied ? '已复制' : '复制全部' }}</button>
+          <div class="pw-actions">
+            <button v-if="store.passwords.length > 1" class="btn btn-secondary" @click="doCopyAll">{{ copiedKey === 'all' ? '已复制' : '复制全部' }}</button>
             <button class="btn btn-now" @click="store.generate">重新生成</button>
           </div>
         </div>
@@ -127,11 +115,11 @@ function doCopyAll() {
     </div>
 
     <!-- 状态栏 -->
-    <div class="status-bar">
-      <span class="status-dot ok"></span>
+    <div class="status-bar" :class="{ 'status-error': store.error }">
+      <span class="status-dot" :class="store.error ? 'err' : 'ok'"></span>
       <span class="status-chunk">{{ store.passwords.length }} 个密码</span>
       <span class="status-sep">·</span>
-      <span class="status-chunk">字符池 {{ [store.opts.upper ? 26 : 0, store.opts.lower ? 26 : 0, store.opts.digits ? 10 : 0, store.opts.symbols ? 28 : 0].reduce((a,b) => a + b, 0) }}</span>
+      <span class="status-chunk">字符池 {{ store.poolSize }}</span>
       <span class="status-sep">·</span>
       <span class="status-chunk">排除混淆 {{ store.opts.excludeAmbiguous ? '开' : '关' }}</span>
     </div>
@@ -142,29 +130,8 @@ function doCopyAll() {
 .password-tool {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
-}
-
-.viewer-header {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.viewer-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.viewer-desc {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .viewer-body {
@@ -173,8 +140,8 @@ function doCopyAll() {
 }
 
 .pw-main {
-  max-width: 720px;
-  margin: 0 auto;
+  width: 100%;
+  min-width: 0;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -187,14 +154,14 @@ function doCopyAll() {
 .settings-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 4px 0;
 }
 
 .setting-row {
   display: flex;
   align-items: center;
-  padding: 16px 24px;
+  padding: 10px 14px;
   gap: 16px;
   border-bottom: 1px solid var(--border);
 }
@@ -261,23 +228,22 @@ function doCopyAll() {
   color: var(--text-primary);
 }
 
-.cb input { display: none; }
+.cb input { position: absolute; opacity: 0; }
+.cb:focus-within { outline: 2px solid var(--accent); }
 
 /* 结果 */
 .pw-results {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
 }
 
 .pw-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .pw-strength-bar {
@@ -292,7 +258,7 @@ function doCopyAll() {
 .pw-strength-fill {
   width: 100%;
   height: 100%;
-  transition: height 0.3s, background 0.3s;
+  transition: height 0.15s, background 0.15s;
 }
 
 .pw-text {
@@ -390,18 +356,6 @@ function doCopyAll() {
 }
 
 /* 状态栏 */
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-dot {
   width: 7px;
@@ -421,5 +375,24 @@ function doCopyAll() {
 .status-sep {
   color: var(--border);
   user-select: none;
+}
+.status-error { color: var(--color-error); }
+.status-dot.err { background: var(--color-error); }
+
+.len-group,.pw-actions { flex-wrap: wrap; }
+.checkbox-group { gap: 5px; }
+.pw-actions { order: -1; margin: 0; padding: 8px 12px; justify-content: flex-end; border-bottom: 1px solid var(--border); }
+@media (min-width: 1050px) {
+  .pw-main { display: grid; grid-template-columns: 350px minmax(0,1fr); padding: 0; gap: 0; }
+  .settings-card { background: var(--bg-card); overflow: auto; }
+  .setting-row { flex-direction: column; align-items: stretch; gap: 8px; padding: 16px; }
+  .pw-results { overflow: auto; min-width: 0; border-left: 1px solid var(--border); }
+  .pw-actions { position: sticky; top: 0; background: var(--bg-page); }
+}
+@media (max-width: 650px) {
+  .pw-main { padding: 10px; gap: 6px; }
+  .setting-row { align-items: stretch; flex-direction: column; gap: 6px; padding: 8px 0; }
+  .pw-row { padding: 10px 0; gap: 6px; }
+  .pw-text { min-width: 0; font-size: 14px; }
 }
 </style>

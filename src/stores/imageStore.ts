@@ -15,6 +15,7 @@ export interface ImageItem {
   compressedHeight: number
   status: 'pending' | 'processing' | 'done' | 'error'
   error: string | null
+  optionsKey: string
 }
 
 function outputExtension(format: string): string {
@@ -37,19 +38,6 @@ function triggerDownload(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function readDimensions(item: ImageItem): Promise<void> {
-  return new Promise((resolve) => {
-    const image = new Image()
-    image.onload = () => {
-      item.originalWidth = image.naturalWidth
-      item.originalHeight = image.naturalHeight
-      resolve()
-    }
-    image.onerror = () => resolve()
-    image.src = item.originalUrl
-  })
-}
-
 export const useImageStore = defineStore('image', () => {
   const items = ref<ImageItem[]>([])
   const selectedId = ref('')
@@ -63,13 +51,14 @@ export const useImageStore = defineStore('image', () => {
   const isCreatingZip = ref(false)
   const error = ref<string | null>(null)
   const processedCount = ref(0)
-  let compressionRun = 0
+  let processingPromise: Promise<void> | null = null
 
   const selectedItem = computed(
     () => items.value.find((item) => item.id === selectedId.value) ?? items.value[0] ?? null,
   )
   const hasImage = computed(() => items.value.length > 0)
-  const completedItems = computed(() => items.value.filter((item) => item.compressedBlob))
+  const completedItems = computed(() => items.value.filter((item) => item.status === 'done' && item.compressedBlob && item.optionsKey === currentKey()))
+  const canDownloadSelected = computed(() => selectedItem.value !== null && completedItems.value.includes(selectedItem.value))
   const hasResult = computed(() => completedItems.value.length > 0)
   const allDone = computed(
     () => items.value.length > 0 && completedItems.value.length === items.value.length,
@@ -110,58 +99,84 @@ export const useImageStore = defineStore('image', () => {
       compressedHeight: 0,
       status: 'pending',
       error: null,
+      optionsKey: '',
     }))
 
     items.value.push(...newItems)
     if (!selectedId.value) selectedId.value = newItems[0].id
 
-    await Promise.all(newItems.map(readDimensions))
     await runCompress()
   }
 
-  async function runCompress() {
-    if (!items.value.length) return
+  function currentOptions(): CompressOptions {
+    return { format: format.value, quality: quality.value, maxWidth: maxWidth.value, maxHeight: maxHeight.value }
+  }
 
-    const run = ++compressionRun
-    isProcessing.value = true
-    processedCount.value = 0
-    error.value = null
-    const options: CompressOptions = {
-      format: format.value,
-      quality: quality.value,
-      maxWidth: maxWidth.value,
-      maxHeight: maxHeight.value,
-    }
+  function currentKey(): string {
+    return JSON.stringify(currentOptions())
+  }
 
-    for (const item of items.value) {
-      if (run !== compressionRun) return
+  async function drainQueue() {
+    while (true) {
+      const item = items.value.find(candidate => candidate.status === 'pending')
+      if (!item) return
+      const options = currentOptions()
+      const key = JSON.stringify(options)
       item.status = 'processing'
       item.error = null
-
       try {
         const result = await compressImage(item.file, options)
-        if (run !== compressionRun) {
+        if (!items.value.includes(item) || key !== currentKey()) {
           URL.revokeObjectURL(result.url)
-          return
+          if (items.value.includes(item)) item.status = 'pending'
+          continue
         }
         if (item.compressedUrl) URL.revokeObjectURL(item.compressedUrl)
+        item.originalWidth = result.originalWidth
+        item.originalHeight = result.originalHeight
         item.compressedBlob = result.blob
         item.compressedUrl = result.url
         item.compressedWidth = result.width
         item.compressedHeight = result.height
+        item.optionsKey = key
         item.status = 'done'
       } catch (reason) {
+        if (!items.value.includes(item)) continue
+        if (key !== currentKey()) {
+          item.status = 'pending'
+          continue
+        }
         item.status = 'error'
         item.error = reason instanceof Error ? reason.message : '压缩处理失败'
       }
-      processedCount.value += 1
+      processedCount.value = items.value.filter(candidate => candidate.status === 'done' || candidate.status === 'error').length
+      // 图片之间交还主线程，允许进度和用户操作及时更新。
+      await new Promise<void>(resolve => setTimeout(resolve, 0))
     }
+  }
 
-    if (run === compressionRun) {
-      isProcessing.value = false
-      const failed = items.value.filter((item) => item.status === 'error').length
-      if (failed) error.value = `${failed} 张图片处理失败`
+  function runCompress(): Promise<void> {
+    const key = currentKey()
+    for (const item of items.value) {
+      if (item.status !== 'processing' && (item.optionsKey !== key || item.status === 'error')) {
+        item.status = 'pending'
+        item.error = null
+      }
     }
+    if (!items.value.some(item => item.status === 'pending')) return processingPromise ?? Promise.resolve()
+    if (!processingPromise) {
+      error.value = null
+      processedCount.value = items.value.filter(item => item.status === 'done').length
+      isProcessing.value = true
+      processingPromise = Promise.resolve().then(drainQueue).finally(() => {
+        processingPromise = null
+        isProcessing.value = false
+        const failed = items.value.filter(item => item.status === 'error').length
+        if (failed) error.value = `${failed} 张图片处理失败，可移除失败项后下载其余图片`
+        if (items.value.some(item => item.status === 'pending')) void runCompress()
+      })
+    }
+    return processingPromise
   }
 
   function selectItem(id: string) {
@@ -171,27 +186,25 @@ export const useImageStore = defineStore('image', () => {
   function removeItem(id: string) {
     const index = items.value.findIndex((item) => item.id === id)
     if (index < 0) return
-    const restartCompression = isProcessing.value
-    if (restartCompression) {
-      compressionRun += 1
-      isProcessing.value = false
-    }
     const [item] = items.value.splice(index, 1)
     URL.revokeObjectURL(item.originalUrl)
     if (item.compressedUrl) URL.revokeObjectURL(item.compressedUrl)
     if (selectedId.value === id) {
       selectedId.value = items.value[index]?.id ?? items.value[index - 1]?.id ?? ''
     }
-    if (restartCompression && items.value.length) void runCompress()
+    processedCount.value = items.value.filter(candidate => candidate.status === 'done' || candidate.status === 'error').length
+    const failed = items.value.filter(candidate => candidate.status === 'error').length
+    error.value = failed ? `${failed} 张图片处理失败，可移除失败项后下载其余图片` : null
   }
 
   function download(item: ImageItem | null = selectedItem.value) {
-    if (!item?.compressedBlob) return
-    triggerDownload(item.compressedBlob, outputName(item, format.value))
+    if (!item?.compressedBlob || item.status !== 'done' || item.optionsKey !== currentKey()) return
+    triggerDownload(item.compressedBlob, outputName(item, item.compressedBlob!.type))
   }
 
   async function downloadAll() {
     if (!completedItems.value.length || isCreatingZip.value) return
+    const snapshot = [...completedItems.value]
     isCreatingZip.value = true
     error.value = null
 
@@ -199,8 +212,8 @@ export const useImageStore = defineStore('image', () => {
       const zip = new JSZip()
       const usedNames = new Set<string>()
 
-      for (const item of completedItems.value) {
-        let filename = outputName(item, format.value)
+      for (const item of snapshot) {
+        let filename = outputName(item, item.compressedBlob!.type)
         let suffix = 2
         while (usedNames.has(filename)) {
           const dot = filename.lastIndexOf('.')
@@ -212,7 +225,7 @@ export const useImageStore = defineStore('image', () => {
       }
 
       const blob = await zip.generateAsync({ type: 'blob' })
-      triggerDownload(blob, `compressed_images_${completedItems.value.length}.zip`)
+      triggerDownload(blob, `compressed_images_${snapshot.length}.zip`)
     } catch {
       error.value = 'ZIP 打包失败，请重试'
     } finally {
@@ -221,14 +234,12 @@ export const useImageStore = defineStore('image', () => {
   }
 
   function clear() {
-    compressionRun += 1
     for (const item of items.value) {
       URL.revokeObjectURL(item.originalUrl)
       if (item.compressedUrl) URL.revokeObjectURL(item.compressedUrl)
     }
     items.value = []
     selectedId.value = ''
-    isProcessing.value = false
     processedCount.value = 0
     error.value = null
   }
@@ -247,6 +258,7 @@ export const useImageStore = defineStore('image', () => {
     processedCount,
     hasImage,
     hasResult,
+    canDownloadSelected,
     allDone,
     completedItems,
     totalOriginalSize,

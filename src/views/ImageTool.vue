@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onUnmounted } from 'vue'
 import { useImageStore } from '@/stores/imageStore'
 import { formatSize } from '@/utils/imageCompress'
 
+import ToolIcon from '@/components/common/ToolIcon.vue'
+
+const settingsVisible = ref(true)
 const store = useImageStore()
 
 const SIZE_PRESETS = [
@@ -94,15 +97,12 @@ function updateDimension(key: 'maxWidth' | 'maxHeight', event: Event) {
 // --- 预览模式 ---
 type PreviewMode = 'split' | 'original' | 'compressed'
 const previewMode = ref<PreviewMode>('split')
+onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
   <div class="image-tool">
     <!-- 顶部标题栏 -->
-    <div class="viewer-header">
-      <h2>图片压缩</h2>
-      <span class="viewer-desc">纯本地处理，图片不会上传到服务器</span>
-    </div>
 
     <div class="viewer-body">
       <div class="img-main">
@@ -118,22 +118,30 @@ const previewMode = ref<PreviewMode>('split')
         <!-- ====== 上传区 ====== -->
         <div
           v-if="!store.hasImage"
+          role="button" tabindex="0"
+          @keydown.enter.prevent="triggerUpload"
+          @keydown.space.prevent="triggerUpload"
           :class="['img-dropzone', { dragging: isDragging }]"
           @dragover="onDragOver"
           @dragleave="onDragLeave"
           @drop="onDrop"
           @click="triggerUpload"
         >
-          <div class="drop-icon">IMG</div>
+          <ToolIcon class="drop-icon" name="/image-compress" :size="40" />
           <div class="drop-title">拖拽多张图片到此处，或点击选择</div>
           <div class="drop-hint">支持批量选择 JPG / PNG / WebP / GIF / SVG / BMP</div>
         </div>
 
         <!-- ====== 主内容区 ====== -->
         <template v-else>
-          <div class="img-content-scroll">
+          <Teleport to="#tool-controls">
+            <button class="settings-toggle" :aria-pressed="settingsVisible" @click="settingsVisible = !settingsVisible">
+              <ToolIcon name="panel" /> 输出设置
+            </button>
+          </Teleport>
+          <div class="img-content-scroll" :class="{ expanded: settingsVisible }">
           <!-- 设置面板 -->
-          <div class="img-settings">
+          <div v-show="settingsVisible" class="img-settings">
             <div class="setting-group">
               <label class="setting-label">输出格式</label>
               <div class="format-tabs">
@@ -254,7 +262,7 @@ const previewMode = ref<PreviewMode>('split')
                 :class="['batch-item', { active: store.selectedItem?.id === item.id }]"
                 @click="store.selectItem(item.id)"
               >
-                <img :src="item.originalUrl" class="batch-thumb" alt="" />
+                <img :src="item.originalUrl" class="batch-thumb" alt="" loading="lazy" decoding="async" />
                 <span class="batch-meta">
                   <span class="batch-name" :title="item.file.name">{{ item.file.name }}</span>
                   <span class="batch-size">
@@ -336,7 +344,7 @@ const previewMode = ref<PreviewMode>('split')
             </button>
             <button
               class="btn btn-primary"
-              :disabled="!store.selectedItem?.compressedBlob || store.isProcessing"
+              :disabled="!store.canDownloadSelected || store.isProcessing"
               @click="store.download()"
             >
               下载当前图片
@@ -364,7 +372,7 @@ const previewMode = ref<PreviewMode>('split')
       </template>
       <template v-else-if="store.isProcessing">
         <span class="status-dot ok"></span>
-        <span>正在压缩 {{ store.processedCount + 1 }} / {{ store.items.length }}...</span>
+        <span>正在压缩 {{ Math.min(store.processedCount + 1, store.items.length) }} / {{ store.items.length }}...</span>
       </template>
       <template v-else-if="store.allDone && !store.error">
         <span class="status-dot ok"></span>
@@ -390,7 +398,7 @@ const previewMode = ref<PreviewMode>('split')
 .image-tool {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
 }
 
@@ -402,8 +410,7 @@ const previewMode = ref<PreviewMode>('split')
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 1000px;
-  margin: 0 auto;
+  min-width: 0;
   width: 100%;
 }
 
@@ -416,13 +423,17 @@ const previewMode = ref<PreviewMode>('split')
 }
 
 .img-dropzone {
-  margin-top: 20px;
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  padding: 40px 40px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: 5px;
+  padding: 16px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color 0.12s, background 0.12s;
   position: relative;
 }
 
@@ -437,7 +448,7 @@ const previewMode = ref<PreviewMode>('split')
 }
 
 .drop-icon {
-  font-size: 48px;
+  color: var(--accent);
   margin-bottom: 16px;
 }
 
@@ -457,7 +468,7 @@ const previewMode = ref<PreviewMode>('split')
 .img-settings {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 5px;
   padding: 22px 24px;
   display: flex;
   flex-wrap: wrap;
@@ -474,7 +485,7 @@ const previewMode = ref<PreviewMode>('split')
 
 .size-setting-group {
   flex: 1;
-  min-width: 300px;
+  min-width: 0;
 }
 
 .setting-label {
@@ -498,7 +509,7 @@ const previewMode = ref<PreviewMode>('split')
   display: flex;
   gap: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   overflow: hidden;
   background: var(--bg-input);
 }
@@ -576,7 +587,7 @@ const previewMode = ref<PreviewMode>('split')
   padding: 0 40px 0 12px;
   appearance: none;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   outline: none;
   background: var(--bg-input);
   color: var(--text-primary);
@@ -635,7 +646,7 @@ const previewMode = ref<PreviewMode>('split')
   height: 40px;
   padding: 0 38px 0 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   background: var(--bg-input);
   color: var(--text-primary);
   font-size: 14px;
@@ -679,7 +690,7 @@ const previewMode = ref<PreviewMode>('split')
 .batch-panel {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 14px;
   box-shadow: var(--shadow-sm);
 }
@@ -781,7 +792,7 @@ const previewMode = ref<PreviewMode>('split')
 .img-preview-area {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
@@ -965,18 +976,6 @@ const previewMode = ref<PreviewMode>('split')
 }
 
 /* ====== 状态栏 ====== */
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-error {
   color: var(--color-error);
@@ -1033,5 +1032,47 @@ const previewMode = ref<PreviewMode>('split')
   .img-actions {
     flex-wrap: wrap;
   }
+}
+
+.settings-toggle { display: flex; gap: 7px; align-items: center; padding: 0 10px; height: 30px; border-radius: 5px; color: var(--text-secondary); background: transparent; }
+.settings-toggle svg { transform: scaleX(-1); }
+.settings-toggle:hover { background: var(--tag-bg); }
+.settings-toggle[aria-pressed=true] { color: var(--accent); background: var(--accent-light); }
+.size-field, .setting-group, .split-pane { min-width: 0; }
+.format-tab { flex: 1; padding: 7px 8px; }
+.img-content-scroll > * { flex-shrink: 0; }
+.img-actions { flex-wrap: wrap; }
+@media (min-width: 901px) {
+  .img-main:has(.img-content-scroll) { padding: 0; }
+  .img-preview-area .split-view { grid-template-rows: minmax(0,1fr); }
+  .img-content-scroll {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: minmax(300px,1fr) auto auto;
+    gap: 0;
+  }
+  .expanded { grid-template-columns: minmax(0,1fr) 300px; }
+  .img-settings {
+    grid-area: 1 / 2 / 4 / 3;
+    padding: 16px;
+    flex-flow: column nowrap;
+    overflow: auto;
+    gap: 22px;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .setting-group { flex: none; }
+  .img-preview-area { grid-area: 1 / 1; display: flex; flex-direction: column; border: none; background: transparent; border-radius: 0; }
+  .preview-tab { padding: 8px 16px; }
+  .split-view, .single-view, .pane-img-wrap.single { flex: 1; min-height: 0; }
+  .single-view { align-items: stretch; }
+  .split-pane { min-height: 0; }
+  .pane-img-wrap { flex: 1; min-height: 0; position: relative; }
+  .pane-img { position: absolute; max-height: 100%; }
+  .batch-panel { grid-area: 2 / 1; border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 8px 12px; }
+  .batch-header { margin-bottom: 5px; }
+  .batch-list { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 222px; }
+  .img-actions { grid-area: 3 / 1; justify-content: flex-end; padding: 7px 12px; border-top: 1px solid var(--border); }
 }
 </style>

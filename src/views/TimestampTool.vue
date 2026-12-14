@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted } from 'vue'
+import { useCopy } from '@/composables/useCopy'
 import { useTimestampStore } from '@/stores/timestampStore'
 import { PRECISION_LABELS } from '@/utils/timestamp'
 import type { Precision } from '@/utils/timestamp'
 
 const store = useTimestampStore()
 
+const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const precisions: Precision[] = ['second', 'minute', 'hour', 'day', 'month']
 
 let debounceTimer: ReturnType<typeof setTimeout>
@@ -18,23 +20,19 @@ function onInput(e: Event) {
   }, 200)
 }
 
-const justCopied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout>
-function doCopy(text: string | number) {
-  store.copy(String(text))
-  justCopied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => { justCopied.value = false }, 1500)
+const { copy, copiedKey, copyError } = useCopy()
+function setNow() { clearTimeout(debounceTimer); store.setNow() }
+function clear() { clearTimeout(debounceTimer); store.clear() }
+function doCopy(text: string | number, key: string) {
+  void copy(String(text), key)
 }
+onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
   <div class="timestamp-tool">
-    <div class="viewer-header">
-      <h2>时间戳转换</h2>
-      <span class="viewer-desc">Unix 时间戳 ↔ 可读日期互转，支持秒/毫秒自动识别</span>
-    </div>
 
+    <p v-if="copyError" class="copy-error" role="alert">{{ copyError }}</p>
     <div class="viewer-body">
       <div class="ts-main">
         <!-- 输入区 -->
@@ -42,20 +40,22 @@ function doCopy(text: string | number) {
           <div class="ts-input-wrap">
             <input
               type="text"
-              class="ts-input"
+              class="ts-input" aria-label="时间戳或日期"
               placeholder="输入时间戳（如 1717926400）或日期（如 2026-05-01）..."
               :value="store.inputText"
               @input="onInput"
               spellcheck="false"
             />
-            <button class="btn btn-now" @click="store.setNow" title="填入当前时间戳">
+            <button class="btn btn-now" @click="setNow" title="填入当前时间戳">
               现在
             </button>
-            <button class="btn btn-ghost" @click="store.clear" :disabled="!store.hasInput && !store.hasResult">
+            <button class="btn btn-ghost" @click="clear" :disabled="!store.hasInput && !store.hasResult">
               清空
             </button>
           </div>
         </div>
+
+        <p class="time-note">无时区日期按本地时区 {{ localTimezone }} 解释；ISO 8601 输出使用 UTC。</p>
 
         <!-- 结果区 -->
         <div class="ts-result" v-if="store.hasResult">
@@ -77,28 +77,28 @@ function doCopy(text: string | number) {
             <div class="result-row">
               <span class="result-label">Unix 秒</span>
               <code class="result-value">{{ store.result!.unixSeconds }}</code>
-              <button class="btn-copy" @click="doCopy(store.result!.unixSeconds)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+              <button class="btn-copy" @click="doCopy(store.result!.unixSeconds, 'field-1')" :title="copiedKey === 'field-1' ? '已复制' : '复制'">{{ copiedKey === 'field-1' ? '已复制' : '复制' }}</button>
             </div>
             <div class="result-row">
               <span class="result-label">Unix 毫秒</span>
               <code class="result-value">{{ store.result!.unixMilliseconds }}</code>
-              <button class="btn-copy" @click="doCopy(store.result!.unixMilliseconds)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+              <button class="btn-copy" @click="doCopy(store.result!.unixMilliseconds, 'field-2')" :title="copiedKey === 'field-2' ? '已复制' : '复制'">{{ copiedKey === 'field-2' ? '已复制' : '复制' }}</button>
             </div>
             <div class="result-divider"></div>
             <div class="result-row">
               <span class="result-label">ISO 8601</span>
               <code class="result-value">{{ store.formattedISO }}</code>
-              <button class="btn-copy" @click="doCopy(store.formattedISO)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+              <button class="btn-copy" @click="doCopy(store.formattedISO, 'field-3')" :title="copiedKey === 'field-3' ? '已复制' : '复制'">{{ copiedKey === 'field-3' ? '已复制' : '复制' }}</button>
             </div>
             <div class="result-row">
               <span class="result-label">本地时间</span>
               <code class="result-value highlight">{{ store.formattedLocal }}</code>
-              <button class="btn-copy" @click="doCopy(store.formattedLocal)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+              <button class="btn-copy" @click="doCopy(store.formattedLocal, 'field-4')" :title="copiedKey === 'field-4' ? '已复制' : '复制'">{{ copiedKey === 'field-4' ? '已复制' : '复制' }}</button>
             </div>
             <div class="result-row">
               <span class="result-label">UTC 时间</span>
               <code class="result-value utc">{{ store.result!.utcString }}</code>
-              <button class="btn-copy" @click="doCopy(store.result!.utcString)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+              <button class="btn-copy" @click="doCopy(store.result!.utcString, 'field-5')" :title="copiedKey === 'field-5' ? '已复制' : '复制'">{{ copiedKey === 'field-5' ? '已复制' : '复制' }}</button>
             </div>
             <div class="result-divider"></div>
             <div class="result-row">
@@ -110,7 +110,7 @@ function doCopy(text: string | number) {
 
         <!-- 空状态 -->
         <div class="ts-empty" v-else-if="!store.hasInput">
-          <p>输入 Unix 时间戳或日期字符串，自动识别并转换</p>
+          <p>输入时间数字或日期，系统会自动识别并转换</p>
           <div class="empty-hints">
             <span>支持格式：</span>
             <code>1717926400</code>
@@ -132,7 +132,7 @@ function doCopy(text: string | number) {
     <div :class="['status-bar', { 'status-error': store.result && !store.result.success }]">
       <template v-if="!store.hasInput && !store.hasResult">
         <span class="status-dot idle"></span>
-        <span>就绪 — 当前时间戳 {{ Math.floor(Date.now() / 1000) }}，点击「现在」快速填入</span>
+        <span>当前时间数字是 {{ Math.floor(Date.now() / 1000) }}，点击「现在」可以快速填入</span>
       </template>
       <template v-else-if="store.hasResult">
         <span class="status-dot ok"></span>
@@ -154,29 +154,8 @@ function doCopy(text: string | number) {
 .timestamp-tool {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
-}
-
-.viewer-header {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.viewer-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.viewer-desc {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .viewer-body {
@@ -187,8 +166,7 @@ function doCopy(text: string | number) {
 
 .ts-main {
   width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: 840px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -209,7 +187,7 @@ function doCopy(text: string | number) {
 
 .ts-input {
   flex: 1;
-  padding: 12px 16px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-input);
@@ -260,7 +238,7 @@ function doCopy(text: string | number) {
 .result-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 4px 0;
   box-shadow: var(--shadow-sm);
 }
@@ -268,7 +246,7 @@ function doCopy(text: string | number) {
 .result-row {
   display: flex;
   align-items: center;
-  padding: 9px 18px;
+  padding: 8px 12px;
   gap: 14px;
 }
 
@@ -426,18 +404,6 @@ function doCopy(text: string | number) {
 }
 
 /* 状态栏 */
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-error {
   color: var(--color-error);
@@ -461,5 +427,15 @@ function doCopy(text: string | number) {
 .status-sep {
   color: var(--border);
   user-select: none;
+}
+.time-note { color: var(--text-muted); font-size: 12px; margin: 8px 0 16px; }
+
+.ts-input, .result-value { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .ts-main { padding: 12px; }
+  .result-row { padding: 8px 0; gap: 7px; }
+  .result-label { width: 60px; font-size: 12px; }
+  .result-value { font-size: 13px; }
+  .precision-bar,.precision-btns { flex-wrap: wrap; }
 }
 </style>

@@ -4,7 +4,19 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tool - 开发者工具箱</title>
+    <meta name="description" content="计算、文本处理、二维码生成和图片压缩等工具。" />
+    <meta name="theme-color" content="#141416" />
+    <script>
+      (() => {
+        let mode = 'auto'
+        try { mode = localStorage.getItem('tool-theme') || 'auto' } catch {}
+        const theme = mode === 'light' || mode === 'dark' ? mode : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#141416' : '#f3f6fb'
+      })()
+    </script>
+    <title>工具空间</title>
   </head>
   <body>
     <div id="app"></div>

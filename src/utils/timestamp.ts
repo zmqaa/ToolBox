@@ -43,7 +43,7 @@ export interface TimestampResult {
  * 以 1_000_000_000_000（2001-09-09）为分界
  */
 export function detectUnit(ts: number): TimestampUnit {
-  return ts > 1_000_000_000_000 ? 'millisecond' : 'second'
+  return Math.abs(ts) >= 1_000_000_000_000 ? 'millisecond' : 'second'
 }
 
 function toMilliseconds(ts: number, unit?: TimestampUnit): number {
@@ -145,12 +145,35 @@ export function parseDateString(input: string, sourceLabel?: string): TimestampR
       return { ...emptyResult(), error: '请输入日期字符串' }
     }
 
-    const date = new Date(trimmed)
+    const parts = trimmed.match(/^(\d{4})([-/])(\d{1,2})(?:\2(\d{1,2}))?(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$/i)
+    if (!parts) {
+      return { ...emptyResult(), error: '无法解析该日期，支持 ISO 8601、2026-05-01、2026/05/01 12:00 等格式' }
+    }
+    let normalized = trimmed
+    if (parts) {
+      const year = Number(parts[1])
+      const month = Number(parts[3])
+      const day = Number(parts[4] ?? 1)
+      const hour = Number(parts[5] ?? 0)
+      const minute = Number(parts[6] ?? 0)
+      const second = Number(parts[7] ?? 0)
+      const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+      const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+      if (month < 1 || month > 12 || day < 1 || day > days[month - 1] || hour > 23 || minute > 59 || second > 59) {
+        return { ...emptyResult(), error: '日期或时间超出有效范围，请检查年月日和时分秒' }
+      }
+      // 统一普通日期和紧凑日期的无时区输入，按本地时间解释。
+      normalized = `${parts[1]}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:${pad(second)}${trimmed.match(/\.\d+/)?.[0] ?? ''}${parts[8] ?? ''}`
+    }
+    const date = new Date(normalized)
 
     if (isNaN(date.getTime())) {
       return { ...emptyResult(), error: '无法解析该日期，支持 ISO 8601、"2026-05-01"、"2026/05/01 12:00" 等格式' }
     }
 
+    if (!parts[8] && (date.getFullYear() !== Number(parts[1]) || date.getMonth() + 1 !== Number(parts[3]) || date.getDate() !== Number(parts[4] ?? 1) || date.getHours() !== Number(parts[5] ?? 0))) {
+      return { ...emptyResult(), error: '该本地时间不存在，请检查日期或夏令时切换' }
+    }
     return buildResult(date, sourceLabel ?? '日期字符串')
   } catch {
     return { ...emptyResult(), error: '日期解析失败' }
@@ -188,18 +211,13 @@ export function formatLocal(date: Date, precision: Precision): string {
  * 根据精度格式化 ISO 8601
  */
 export function formatISO(date: Date, precision: Precision): string {
-  const y = date.getFullYear()
-  const mo = pad(date.getMonth() + 1)
-  const d = pad(date.getDate())
-  const h = pad(date.getHours())
-  const mi = pad(date.getMinutes())
+  const iso = date.toISOString()
   switch (precision) {
-    case 'month':  return `${y}-${mo}`
-    case 'day':    return `${y}-${mo}-${d}`
-    case 'hour':   return `${y}-${mo}-${d}T${h}:00:00Z`
-    case 'minute': return `${y}-${mo}-${d}T${h}:${mi}:00Z`
-    case 'second':
-    default:       return date.toISOString()
+    case 'month': return iso.slice(0, 7)
+    case 'day': return iso.slice(0, 10)
+    case 'hour': return `${iso.slice(0, 13)}:00:00Z`
+    case 'minute': return `${iso.slice(0, 16)}:00Z`
+    default: return iso
   }
 }
 
@@ -233,7 +251,7 @@ function formatRelative(ms: number): string {
 
   let relative: string
   if (seconds < 5) {
-    relative = '刚刚'
+    return '刚刚'
   } else if (seconds < 60) {
     relative = `${seconds} 秒`
   } else if (minutes < 60) {

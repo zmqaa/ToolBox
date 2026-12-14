@@ -1,82 +1,37 @@
 import { ref, computed } from 'vue'
 import { defineStore } from 'pinia'
-import type { JsonValue, JsonParseResult } from '@/types'
-import { parseJson, formatJson, minifyJson } from '@/utils/jsonParser'
+import type { JsonParseResult } from '@/types'
+import { parseJson } from '@/utils/jsonParser'
 
 export const useJsonStore = defineStore('json', () => {
   const rawString = ref('')
-  const error = ref<string | null>(null)
-  const errorLine = ref(0)
-  const errorColumn = ref(0)
-
-  const parsedData = computed<JsonValue | null>(() => {
-    if (!rawString.value.trim()) {
-      return null
-    }
-    const result = parseJson(rawString.value)
-    if (result.success) {
-      error.value = null
-      errorLine.value = 0
-      errorColumn.value = 0
-      return result.data
-    } else {
-      error.value = result.error
-      errorLine.value = result.line
-      errorColumn.value = result.column
-      return null
-    }
-  })
-
-  const formattedJson = computed(() => {
-    if (!rawString.value.trim()) return ''
-    return formatJson(rawString.value)
-  })
-
-  const isValid = computed(() => parsedData.value !== null && rawString.value.trim() !== '')
   const hasContent = computed(() => rawString.value.trim().length > 0)
-
-  const lineCount = computed(() => {
-    if (!rawString.value.trim()) return 0
-    const formatted = formatJson(rawString.value)
-    return formatted ? formatted.split('\n').length : 0
-  })
-
-  const byteSize = computed(() => {
-    return new Blob([rawString.value]).size
-  })
-
-  const parseResult = computed<JsonParseResult>(() => {
-    if (!rawString.value.trim()) {
-      return { success: false, error: 'No input', line: 0, column: 0 }
-    }
-    return parseJson(rawString.value)
-  })
+  const parseResult = computed<JsonParseResult>(() => hasContent.value
+    ? parseJson(rawString.value)
+    : { success: false, error: '', line: 0, column: 0 })
+  const parsedData = computed(() => parseResult.value.success ? parseResult.value.data : null)
+  const formattedJson = computed(() => parseResult.value.success ? parseResult.value.formatted : '')
+  const isValid = computed(() => parseResult.value.success)
+  const error = computed(() => parseResult.value.success ? null : parseResult.value.error || null)
+  const errorLine = computed(() => parseResult.value.success ? 0 : parseResult.value.line)
+  const errorColumn = computed(() => parseResult.value.success ? 0 : parseResult.value.column)
+  const lineCount = computed(() => parseResult.value.success ? parseResult.value.lineCount : 0)
+  const byteSize = computed(() => parseResult.value.success ? parseResult.value.size : new Blob([rawString.value]).size)
 
   function setRawString(value: string) {
     rawString.value = value
   }
 
   function doFormat() {
-    const formatted = formatJson(rawString.value)
-    if (formatted) {
-      rawString.value = formatted
-    }
+    if (isValid.value) rawString.value = formattedJson.value
   }
 
   function doMinify() {
-    const minified = minifyJson(rawString.value)
-    if (minified) {
-      rawString.value = minified
-    }
+    if (parseResult.value.success) rawString.value = JSON.stringify(parseResult.value.data)
   }
 
   function clear() {
     rawString.value = ''
-  }
-
-  function copyFormatted() {
-    const text = formatJson(rawString.value) || rawString.value
-    navigator.clipboard.writeText(text)
   }
 
   return {
@@ -95,6 +50,5 @@ export const useJsonStore = defineStore('json', () => {
     doFormat,
     doMinify,
     clear,
-    copyFormatted,
   }
 })

@@ -1,22 +1,27 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 
-const TITLES: Record<string, string> = {
-  '/': 'Tool',
-  '/json-viewer': 'JSON 查看器',
-  '/sql-formatter': 'SQL 格式化',
-  '/timestamp': '时间戳转换',
-  '/password': '密码生成器',
-  '/color': '颜色转换',
-  '/image-compress': '图片压缩',
-}
+import { collections, navItems } from '@/config/tools'
+
+const TITLES = Object.fromEntries(navItems.map(item => [item.path, item.label]))
 
 const router = createRouter({
   history: createWebHashHistory(),
+  scrollBehavior(to, from, savedPosition) { return savedPosition ?? (to.path !== from.path ? { top: 0 } : undefined) },
   routes: [
+    ...collections.map(collection => ({ path: collection.path, name: `collection-${collection.path.slice(1)}`, component: () => import('@/views/HomeView.vue'), props: { collectionPath: collection.path } })),
+    { path: '/reaction-test', name: 'reaction-test', component: () => import('@/views/ReactionTool.vue') },
+    { path: '/qr-code', name: 'qr-code', component: () => import('@/views/QrTool.vue') },
+    { path: '/decision-wheel', name: 'decision-wheel', component: () => import('@/views/WheelTool.vue') },
+    { path: '/wallpaper', redirect: '/' },
     {
       path: '/',
       name: 'home',
       component: () => import('@/views/HomeView.vue'),
+    },
+    {
+      path: '/calculator',
+      name: 'calculator',
+      component: () => import('@/views/CalculatorTool.vue'),
     },
     {
       path: '/json-viewer',
@@ -48,12 +53,17 @@ const router = createRouter({
       name: 'image-compress',
       component: () => import('@/views/ImageTool.vue'),
     },
+    {
+      path: '/text-counter',
+      name: 'text-counter',
+      component: () => import('@/views/TextCounter.vue'),
+    },
   ],
 })
 
 router.afterEach((to) => {
   const title = TITLES[to.path]
-  document.title = title ? `${title} - Tool` : 'Tool'
+  document.title = title ? `${title} - 工具空间` : '工具空间'
 })
 
 export default router

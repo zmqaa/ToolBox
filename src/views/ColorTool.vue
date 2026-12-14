@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onUnmounted } from 'vue'
+import { useCopy } from '@/composables/useCopy'
 import { useColorStore } from '@/stores/colorStore'
 import { contrastText } from '@/utils/color'
 
@@ -15,36 +16,31 @@ function onInput(e: Event) {
   }, 150)
 }
 
-const justCopied = ref(false)
-let copyTimer: ReturnType<typeof setTimeout>
-function doCopy(text: string) {
-  store.copy(text)
-  justCopied.value = true
-  clearTimeout(copyTimer)
-  copyTimer = setTimeout(() => { justCopied.value = false }, 1500)
+const { copy, copiedKey, copyError } = useCopy()
+function clear() { clearTimeout(debounceTimer); store.clear() }
+function doCopy(text: string | number, key: string) {
+  void copy(String(text), key)
 }
+onUnmounted(() => clearTimeout(debounceTimer))
 </script>
 
 <template>
   <div class="color-tool">
-    <div class="viewer-header">
-      <h2>颜色转换</h2>
-      <span class="viewer-desc">Hex ↔ RGB ↔ HSL 实时互转，支持 CSS 颜色名（red, blue...）</span>
-    </div>
 
+    <p v-if="copyError" class="copy-error" role="alert">{{ copyError }}</p>
     <div class="viewer-body">
       <div class="clr-main">
         <!-- 输入区 -->
         <div class="clr-input-row">
           <input
             type="text"
-            class="clr-input"
+            class="clr-input" aria-label="颜色值"
             placeholder="输入颜色：如 #047857、rgb(4,120,87)、hsl(160,90%,25%)、red..."
             :value="store.inputText"
             @input="onInput"
             spellcheck="false"
           />
-          <button class="btn btn-ghost" @click="store.clear" :disabled="!store.hasInput">清空</button>
+          <button class="btn btn-ghost" @click="clear" :disabled="!store.hasInput">清空</button>
         </div>
 
         <!-- 色块预览 -->
@@ -64,22 +60,22 @@ function doCopy(text: string) {
           <div class="result-row">
             <span class="result-label">HEX</span>
             <code class="result-value">{{ store.result!.hex }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.hex)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.hex, 'field-1')" :title="copiedKey === 'field-1' ? '已复制' : '复制'">{{ copiedKey === 'field-1' ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">RGB</span>
             <code class="result-value">{{ store.result!.rgb }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.rgb)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.rgb, 'field-2')" :title="copiedKey === 'field-2' ? '已复制' : '复制'">{{ copiedKey === 'field-2' ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">RGBA</span>
             <code class="result-value">{{ store.result!.rgba }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.rgba)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.rgba, 'field-3')" :title="copiedKey === 'field-3' ? '已复制' : '复制'">{{ copiedKey === 'field-3' ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-row">
             <span class="result-label">HSL</span>
             <code class="result-value">{{ store.result!.hsl }}</code>
-            <button class="btn-copy" @click="doCopy(store.result!.hsl)" :title="justCopied ? '已复制' : '复制'">{{ justCopied ? '已复制' : '复制' }}</button>
+            <button class="btn-copy" @click="doCopy(store.result!.hsl, 'field-4')" :title="copiedKey === 'field-4' ? '已复制' : '复制'">{{ copiedKey === 'field-4' ? '已复制' : '复制' }}</button>
           </div>
           <div class="result-divider"></div>
           <div class="result-row">
@@ -98,7 +94,7 @@ function doCopy(text: string) {
 
         <!-- 空/错误 -->
         <div class="clr-empty" v-if="!store.hasInput">
-          <p>输入任意颜色值，实时显示 Hex / RGB / HSL</p>
+          <p>输入一种颜色，就能看到不同写法和预览效果</p>
         </div>
         <div class="clr-empty clr-error" v-else-if="store.error">
           <p>{{ store.error }}</p>
@@ -110,7 +106,7 @@ function doCopy(text: string) {
     <div :class="['status-bar', { 'status-error': store.error }]">
       <template v-if="!store.hasInput">
         <span class="status-dot idle"></span>
-        <span>就绪 — 支持 Hex、RGB、RGBA、HSL、CSS 颜色名</span>
+        <span>支持颜色代码和 red、blue 等常见颜色名称</span>
       </template>
       <template v-else-if="store.hasResult">
         <span class="status-dot ok"></span>
@@ -132,29 +128,8 @@ function doCopy(text: string) {
 .color-tool {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 56px);
+  height: 100%;
   background: var(--bg-page);
-}
-
-.viewer-header {
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-card);
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.viewer-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.viewer-desc {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 .viewer-body {
@@ -163,8 +138,8 @@ function doCopy(text: string) {
 }
 
 .clr-main {
-  max-width: 640px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 840px;
   padding: 20px 24px;
   display: flex;
   flex-direction: column;
@@ -181,7 +156,7 @@ function doCopy(text: string) {
 
 .clr-input {
   flex: 1;
-  padding: 14px 18px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg-input);
@@ -211,12 +186,12 @@ function doCopy(text: string) {
 .clr-swatch {
   width: 100%;
   height: 100px;
-  border-radius: 8px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border);
-  transition: background 0.2s;
+  transition: background 0.12s;
 }
 
 .clr-swatch span {
@@ -230,7 +205,7 @@ function doCopy(text: string) {
 .result-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 6px 0;
   box-shadow: var(--shadow-sm);
 }
@@ -238,7 +213,7 @@ function doCopy(text: string) {
 .result-row {
   display: flex;
   align-items: center;
-  padding: 12px 20px;
+  padding: 8px 12px;
   gap: 14px;
 }
 
@@ -331,18 +306,6 @@ function doCopy(text: string) {
 }
 
 /* 状态栏 */
-.status-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 20px;
-  font-size: 13px;
-  background: var(--bg-card);
-  border-top: 1px solid var(--border);
-  color: var(--text-secondary);
-  min-height: 30px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
 
 .status-error {
   color: var(--color-error);
@@ -366,5 +329,20 @@ function doCopy(text: string) {
 .status-sep {
   color: var(--border);
   user-select: none;
+}
+
+.clr-input, .result-value { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .clr-main { padding: 12px; }
+  .result-row { padding: 8px 0; gap: 7px; }
+  .result-label { width: 60px; font-size: 12px; }
+  .result-value { font-size: 13px; }
+
+}
+@media (min-width: 1024px) {
+  .clr-main { max-width: none; display: grid; grid-template-columns: minmax(0,1fr) clamp(420px,40%,650px); grid-template-rows: auto minmax(420px,1fr); padding: 14px; }
+  .clr-input-row, .clr-empty { grid-column: 1/-1; }
+  .clr-swatch { height: 100%; }
+  .result-card { align-self: start; }
 }
 </style>
