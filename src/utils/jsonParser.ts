@@ -11,7 +11,7 @@ export function parseJson(input: string): JsonParseResult {
       success: true,
       data: data as JsonValue,
       formatted,
-      lineCount: formatted.split('\n').length,
+      lineCount: input.split(/\r\n|\r|\n/).length,
       size: new Blob([input]).size,
     }
   } catch (e) {

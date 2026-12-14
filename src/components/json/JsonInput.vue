@@ -26,7 +26,7 @@ function doMinify() { syncInput(); store.doMinify() }
 function clear() { clearTimeout(debounceTimer); store.clear() }
 function doCopy() {
   syncInput()
-  if (store.isValid) void copy(store.formattedJson)
+  if (store.isValid) void copy(store.rawString)
 }
 onUnmounted(() => clearTimeout(debounceTimer))
 </script>
@@ -44,7 +44,7 @@ onUnmounted(() => clearTimeout(debounceTimer))
         </button>
         <button
           :class="['btn btn-secondary', { 'btn-copied': justCopied }]"
-          @click="doCopy"
+          title="复制输入框中的 JSON" @click="doCopy"
           :disabled="!store.isValid"
         >{{ justCopied ? '已复制' : '复制' }}</button>
         <button class="btn btn-ghost" @click="clear" :disabled="!store.hasContent">
@@ -56,10 +56,7 @@ onUnmounted(() => clearTimeout(debounceTimer))
       ref="editor"
       aria-label="JSON 输入内容"
       class="input-textarea"
-      placeholder='在此粘贴 JSON 文本...
-
-示例：
-{"name": "hello", "items": [1, 2, 3]}'
+      placeholder="输入或粘贴 JSON"
       :value="store.rawString"
       @input="onInput"
       spellcheck="false"
@@ -85,11 +82,8 @@ onUnmounted(() => clearTimeout(debounceTimer))
 }
 
 .input-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  letter-spacing: 1px;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .input-textarea {
@@ -98,18 +92,13 @@ onUnmounted(() => clearTimeout(debounceTimer))
   border: none;
   resize: none;
   padding: 18px;
-  background: var(--bg-input);
+  background: var(--bg-page);
   color: var(--text-primary);
   font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
   font-size: 15px;
   line-height: 1.7;
   tab-size: 2;
   outline: none;
-  transition: background 0.15s;
-}
-
-.input-textarea:focus {
-  background: var(--bg-input-focus);
 }
 
 .input-textarea::placeholder {
@@ -124,51 +113,12 @@ onUnmounted(() => clearTimeout(debounceTimer))
 }
 
 .btn {
-  padding: 7px 16px;
-  border-radius: 4px;
-  font-size: 14px;
-  font-weight: var(--font-weight-btn);
-  transition: all 0.15s;
-  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-}
-
-.btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: var(--text-on-accent);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.btn-secondary {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: var(--border);
-}
-
-.btn-ghost {
   background: transparent;
   color: var(--text-secondary);
+  transition: background 80ms, color 80ms;
 }
-
-.btn-ghost:hover:not(:disabled) {
-  background: var(--bg-card);
-  color: var(--color-error);
-}
-
-.btn-copied {
-  background: var(--accent);
-  color: var(--text-on-accent);
-  border-color: var(--accent);
-}
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-secondary:enabled:hover, .btn-ghost:enabled:hover { background: var(--tag-bg); color: var(--text-primary); }
+.btn-ghost:enabled:hover { color: var(--color-error); }
+.btn-copied { color: var(--color-success); }
 </style>

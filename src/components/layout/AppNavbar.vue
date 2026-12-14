@@ -107,6 +107,7 @@ header { border-bottom: 1px solid var(--border); padding-left: 8px; }
 .crumb a:hover { color: var(--accent); }
 h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
 #tool-controls { margin-left: auto; min-width: 0; }
+#tool-controls:has(.edit-actions) { display: flex; flex: 1; align-items: center; }
 main { overflow: auto; min-width: 0; font-size: 14px; }
 #main-content:focus { outline: none; }
 :global(#main-content:has(.status-bar) + footer) { display: none; }
